@@ -304,7 +304,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 | 60% | 63% | 82% | 88% |
 | 70% | 88% | 97% | 99% |
 
-**Decision (proposed).**
+**Decision.**
 1. Treat 28% as an unsourced guess and label it that way everywhere.
 2. Look for a published rate of antitrust buyer fees in U.S. public deals (for example, the Wilson Sonsini and NERA study). Check that its definition and population match ours before using it.
 3. Whether or not a source is found, report power across a range of comparison rates (for example 10% to 50%), so the plan does not rest on one number.
@@ -314,6 +314,42 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 **Why.** Power depends heavily on the comparison rate. A wrong guess could make us think a small sample can detect a gap it cannot. A range shows how much the plan depends on the guess.
 
 **Consequences.** The README power section will show a range, and will name its source or say there is none.
+
+#### Published rates found (searched 2026-12-28)
+
+Each figure below was read on its source page or in its source PDF, not taken from a search summary.
+
+1. **Wilson Sonsini and NERA**, "Risk Allocation in Merger Agreements in an Era of Increased Enforcement" (Sher, Coffman and Keck). Source: the PDF at wsgr.com/email/Antitrust/Antitrust-Risk-Shifting-Provisions/Antitrust-Risk-Shifting-Provisions.pdf, text extracted by Claude with `pypdf`. The publication date is not shown in the extracted text. The data runs to 2019.
+   - Sample: "over 700 merger agreements from 2004-2019," "a combination of public and Wilson Sonsini deals." About half are high-risk (at least a Second Request, the agencies' in-depth review) and half low-risk, **by design**.
+   - A buyer fee that "either explicitly covers antitrust or is sufficiently broad to encompass antitrust": **51%** of high-risk deals, **29%** of low-risk deals.
+   - An antitrust-specific buyer fee: **33.5%** of high-risk deals, **17.4%** of low-risk deals. In 2019 alone, 2.8% of low-risk deals.
+   - Caution: the summary table in the PDF shows "Overall 18.6% 31.1% 24.9%" under the headings High Risk, Low Risk, All. That order contradicts the text. The columns may have been scrambled by text extraction. We use the figures stated in the text.
+2. **A&O Shearman**, "Antitrust Reverse Termination Fees" (2015 update), posted on JD Supra on 2015-02-06 (jdsupra.com/legalnews/antitrust-reverse-termination-fees-2015-14643).
+   - Sample: 822 strategic negotiated public deals announced 2005-01-01 to 2014-12-31. No size floor stated. Not filtered for antitrust risk.
+   - "Of these, 88 transactions, or about 10.7% of the total, had antitrust reverse termination fees."
+3. **Fenwick** (2024-03-14): at least 42 deals in 2023 had an antitrust buyer fee. No total is given, so no share can be computed. Not usable as a rate.
+4. **Ed Rock**, quoted secondhand by Choi and Wickelgren (CLS Blue Sky Blog, 2026-03-23): close to two-thirds of deals that received a Second Request had an antitrust buyer fee. Not read at the original source, and it covers only high-risk deals. Not used.
+
+**How these compare with our definition.**
+- Our primary field counts any fee whose trigger covers an antitrust block, including broad triggers (D2.1). That is closest to Wilson Sonsini's "explicitly covers antitrust or is sufficiently broad" measure. But "sufficiently broad" may include general failure-to-close fees, which our rule labels `buyer_fee_other_triggers_only` (as with Perspecta). So 29% is probably an upper bound for comparable low-risk deals.
+- Wilson Sonsini's sample is not a random set of deals. It is half high-risk by design and includes the firm's own deals. Its pooled shares do not describe all deals.
+- A&O Shearman's 10.7% is the only share of all deals. It covers strategic buyers only (no private equity), 2005 to 2014, and likely counts antitrust-specific fees only.
+
+**Conclusion for planning.** Under our definition, the comparison rate is plausibly **between about 11% and about 29%**. Power is lowest at the high end. The kickoff's 28% sits near that high end, so the kickoff's table is a cautious basis for planning. We still label 28% as unsourced, and we report power across the range.
+
+**Power across the sourced range** (Fisher's exact test, two-sided, alpha 0.05, unmatched groups, computed by Claude 2026-12-28). Group sizes follow the 1 defense to 2 comparison design:
+
+| Comparison rate | True defense rate | 30 vs 60 | 50 vs 100 |
+|---|---|---|---|
+| 10.7% | 30% | 57% | 79% |
+| 10.7% | 45% | 94% | about 100% |
+| 17.4% | 30% | 24% | 38% |
+| 17.4% | 45% | 75% | 93% |
+| 29% | 30% | 4% | 4% |
+| 29% | 45% | 29% | 46% |
+| 29% | 60% | 79% | 94% |
+
+How to read it: if comparison deals have the fee 29% of the time, 30 defense deals can reliably detect a defense rate of 60% but not one of 45%. Fisher's test is cautious, so where there is no real difference (29% vs 30%) the chance of a false alarm is below 5%. The real test is a permutation test within matched sets, and its power will be simulated after milestone 3.
 
 ---
 
@@ -379,12 +415,15 @@ None of these go into the README until checked against the source.
 - MAUD: 152 agreements, median about 52,000 words, the label counts, 153 rows.
 - Perspecta (`contract_110.txt`, 8.4(d) and (e)), $242,534,936 buyer fee.
 - Cubic (`contract_41.txt`, 7.02(c)), the Antitrust Failure definition, the amendment from $113,635,760 to $169,479,619, and Cubic as `contract_79.pdf` in the CSV.
-- Lin and Ricks, 5,058 agreements. Wilson Sonsini and NERA, over 700 agreements.
+- Lin and Ricks, 5,058 agreements.
 - EDGAR full-text search coverage from 2001.
 - GitHub pausing scheduled workflows in inactive public repos.
 - The 28% comparison rate (see D6.1).
 
-Verified so far: the exhibit numbering rules in D4.2 (2026-12-28).
+Verified so far:
+- The exhibit numbering rules in D4.2 (2026-12-28).
+- Wilson Sonsini and NERA reviewed "over 700 merger agreements from 2004-2019" (2026-12-28, see D6.1).
+- The kickoff's power table follows from a 28% rate under Fisher's exact test (2026-12-28). The 28% itself is still unsourced.
 
 ---
 

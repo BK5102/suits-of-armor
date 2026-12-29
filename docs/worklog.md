@@ -97,3 +97,20 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 - **Action:** While editing, I sent an empty edit to the artifact publishing tool by mistake, instead of editing the local file.
 - **Why:** An error on my part, not a planned step.
 - **Result:** The tool rejected it (invalid slug). Nothing was published or changed. Logged here for completeness.
+
+### 16. Searched for a published rate to replace the 28% guess
+
+- **Action:** Ran two web searches for studies on how often merger agreements contain an antitrust buyer fee. Sent a web-fetch helper to read six candidate pages. The helper could not parse the Wilson Sonsini PDF, so I extracted its text myself with `pypdf` (a script in Claude's scratch folder, not in the repo) and searched it for the figures.
+- **Why:** The owner approved the D6.1 plan: find a sourced rate, check that it matches our definition, and report power across a range. Search result summaries can be wrong, so every figure was read on its source page or in the PDF before being written down. The Composio search tool the user prefers was not usable here (its skill was not installed), so I used the built-in web search.
+- **Result:**
+  - Wilson Sonsini and NERA: a broad antitrust buyer fee in 51% of high-risk and 29% of low-risk deals; an antitrust-specific fee in 33.5% and 17.4%. The sample is not random (half high-risk by design, includes the firm's own deals). The PDF's summary table contradicts its text, so the text figures are used, and the conflict is noted in D6.1.
+  - A&O Shearman: 88 of 822 strategic public deals from 2005 to 2014 (about 10.7%).
+  - Fenwick gives a count with no total. The Ed Rock figure was secondhand and limited to high-risk deals. Neither is used.
+  - Two pages failed: one Wilson Sonsini page returned HTTP 403, and a Harvard blog post had no frequency figure.
+  - Conclusion: the comparison rate under our definition is plausibly about 11% to 29%. The kickoff's 28% is near the cautious end. It stays labeled as unsourced.
+
+### 17. Computed power across the sourced range
+
+- **Action:** Reused the Fisher's exact power script from step 3 for comparison rates of 10.7%, 17.4%, 28% and 29%, with group sizes of 30 vs 60 and 50 vs 100 (the 1 defense to 2 comparison ratio).
+- **Why:** D6.1 calls for power across a range, so the plan does not rest on one number.
+- **Result:** The table is in D6.1. At a 29% comparison rate, 30 defense deals can detect a defense rate of 60% (79% power) but not 45% (29% power). The script is in Claude's scratch folder for now. It will be added to the repo in milestone 3, when power is rerun by simulation for the matched design, so that every power number in the docs can be reproduced.
