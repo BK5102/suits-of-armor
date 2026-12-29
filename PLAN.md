@@ -37,7 +37,8 @@ Done when: the one-to-one test passes and the 153 vs 152 gap is explained.
 
 - Owner freezes D3 (defense rule) first.
 - Build the Secretary: EDGAR client with User-Agent from env, rate limit, cache, and an incremental store keyed by accession number.
-- Run the wide search in D4 and log every candidate, kept or rejected, with the reason.
+- Run the wide search in D4.1 and log every candidate, kept or rejected, with the reason.
+- For each qualifying deal, locate the agreement wherever it was filed (D4.2, Option C: target 8-K exhibit 2.x, buyer 8-K, exhibit 10.x or 99.x, proxy Annex A, tender offer exhibit), keep one copy, and record `source_form` and `exhibit_number`.
 - Test recall against a hand list of known defense deals. Each miss is investigated.
 - Owner confirms every defense revenue decision from the 10-K sentence.
 - Rerun power (D6.1) by simulation for the real count and the matched design.

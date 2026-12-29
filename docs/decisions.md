@@ -144,7 +144,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 ## D3. What counts as a defense deal
 
-**Status:** PROPOSED. Must be FROZEN before milestone 3 collection starts.
+**Status:** APPROVED by the owner on 2026-12-28 (wording and the `ambiguous_usg` handling). The merger-of-equals rule below is still PROPOSED. The whole entry becomes FROZEN at the start of milestone 3, before any candidate is collected, by recording the commit hash here.
 
 **Decision (proposed wording).**
 
@@ -171,9 +171,9 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 - Inflation-adjusted $100 million. Rejected for simplicity, but noted as a choice: $100 million in 2010 is worth more than $100 million in 2025, so the rule admits slightly smaller real deals in later years.
 - DoD only, without subcontractors. Rejected for the reason in clause 5.
 
-**Edge cases that need an owner decision.**
-- **"U.S. government" revenue with no defense breakdown.** Many contractors report only a total for the U.S. government. Proposal: these fail clause 5 but are logged as `ambiguous_usg` with the reported share. We report how the headline changes if they are included.
-- **Merger of equals.** Proposal: the target is the company whose shareholders own less than 50% of the combined company, or whose stock is cancelled. If unclear, log both and decide by hand.
+**Edge cases.**
+- **"U.S. government" revenue with no defense breakdown.** APPROVED 2026-12-28. Many contractors report only a total for the U.S. government. These fail clause 5 but are logged as `ambiguous_usg` with the reported share. We report, as exploratory, how the headline changes if they are included. Why: counting them would let civilian agency revenue (NASA, health, tax systems) qualify a firm as defense, which breaks the rule's purpose. Dropping them silently would hide how many borderline firms exist.
+- **Merger of equals.** Still PROPOSED. Proposal: the target is the company whose shareholders own less than 50% of the combined company, or whose stock is cancelled. If unclear, log both and decide by hand.
 
 **Consequences.** The count N depends heavily on clause 5 and on the `ambiguous_usg` choice. Sensitivity runs at 10% and 50% are reported as exploratory.
 
@@ -206,7 +206,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 ### D4.2 Where the agreement text comes from (the "exhibit 2.1" question)
 
-**Status:** PROPOSED. Claude recommends Option C.
+**Status:** APPROVED by the owner on 2026-12-28: Option C (find deals first, then the agreement wherever it is filed).
 
 **Background (verified 2026-12-28 against 17 CFR 229.601, Regulation S-K Item 601, read at law.cornell.edu/cfr/text/17/229.601).**
 - SEC rules assign each type of exhibit a number. Paragraph (b)(2) is "Plan of acquisition, reorganization, arrangement, liquidation, or succession." That is why merger agreements are filed as exhibit **2**.
@@ -236,7 +236,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 ## D5. How comparison deals are matched
 
-**Status:** PROPOSED. Must be FROZEN before any comparison deal is labeled.
+**Status:** The comparison pool cutoff (under 10%, leaving a 10% to 25% gap) is APPROVED by the owner on 2026-12-28. The matching steps 1 to 5 are still PROPOSED. The whole entry must be FROZEN before any comparison deal is labeled.
 
 **Decision.**
 
@@ -292,7 +292,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 ### D6.1 Power and the 28% comparison rate
 
-**Status:** PROPOSED
+**Status:** APPROVED by the owner on 2026-12-28 (treat 28% as a guess, search for a published rate, report power across a range).
 
 **Where 28% came from.** It is in the kickoff, section 6: "With a comparison rate of 28% and simple unmatched groups, my calculation gives this chance of detecting a real difference." Claude did not choose it. Claude only checked that the table follows from it. The kickoff gives no source for 28%, and the owner has said there is none.
 
@@ -390,7 +390,9 @@ Verified so far: the exhibit numbering rules in D4.2 (2026-12-28).
 
 ## Open questions for the owner
 
-1. **D3:** do you approve the defense rule wording, the `ambiguous_usg` handling, and the merger-of-equals rule?
-2. **D4.2:** Option A (exhibit 2.1 only), B (any 2.x) or C (find deals first, then the agreement wherever it is)? Claude recommends C.
-3. **D5:** keep the under-10% comparison pool with a gap, or use under 25% with no gap?
-4. **D6.1:** do you approve treating 28% as a guess, searching for a published rate, and reporting power across a range?
+Answered on 2026-12-28: D3 wording and `ambiguous_usg` (approved), D4.2 (Option C), D5 cutoff (under 10% with a gap), D6.1 (approved).
+
+Still open:
+1. **D3:** the merger-of-equals rule (target = side whose shareholders get under 50%, or whose stock is cancelled).
+2. **D5:** matching steps 1 to 5 (365-day window, closest log deal value, tie-breaks, no replacement, widen to 18 months if needed).
+3. **D1, D2.3 to D2.6, D4.1, D6, D7 to D10:** still PROPOSED. D6 must be frozen before milestone 4.

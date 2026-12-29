@@ -79,3 +79,21 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 - **Action:** Added a rule to `CLAUDE.md` to log every action here and give every decision its reasoning. Saved the same instruction to Claude's memory for future sessions.
 - **Why:** The owner asked for this on every action from now on, not just this round.
 - **Result:** Rule 13 in `CLAUDE.md`.
+
+### 13. Recorded the owner's second round of answers
+
+- **Action:** Updated `docs/decisions.md`: D3 wording and `ambiguous_usg` handling APPROVED; D4.2 Option C APPROVED; D5 comparison cutoff (under 10%, with a 10% to 25% gap) APPROVED; D6.1 plan APPROVED. Rewrote the open questions list. Added the Option C lookup order to milestone 3 in `PLAN.md`.
+- **Why:** The owner answered these on 2026-12-28. Only the parts the owner named were marked approved. The merger-of-equals rule and D5 matching steps 1 to 5 were not asked about directly in the last round, so they stay PROPOSED rather than being assumed approved.
+- **Result:** D3 is approved but not yet frozen. Freezing happens at the start of milestone 3 by writing the commit hash into D3, so there is a fixed record of the rule as it stood before any candidate was collected.
+
+### 14. Blocked PROMPT.md from git
+
+- **Action:** Added `PROMPT.md` to `.gitignore`.
+- **Why:** The owner said never to include it. Leaving it merely untracked would allow a later `git add -A` to commit it by accident. Ignoring it makes the rule hold without anyone needing to remember it. The trade-off is that `.gitignore` names the file, which reveals only that a file with that name exists.
+- **Result:** `git status` no longer lists `PROMPT.md`.
+
+### 15. A mistaken tool call
+
+- **Action:** While editing, I sent an empty edit to the artifact publishing tool by mistake, instead of editing the local file.
+- **Why:** An error on my part, not a planned step.
+- **Result:** The tool rejected it (invalid slug). Nothing was published or changed. Logged here for completeness.
