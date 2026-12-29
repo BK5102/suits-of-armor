@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Instructions for Claude Code working in this repo. The project plan is `PLAN.md`. Every choice that could change a result is in `docs/decisions.md`.
+Instructions for Claude Code working in this repo. The project plan is `PLAN.md`. Every choice that could change a result is in `docs/decisions.md`. Every action taken is in `docs/worklog.md`.
 
 ## What this project is
 
@@ -26,6 +26,7 @@ An open dataset (`defense-merger-terms`) and an agent pipeline. The question: wh
 10. **No full contract text** in committed files. Commit links, accession numbers and short quotes.
 11. **SEC access**: User-Agent from `SEC_USER_AGENT`. Stay at or under 5 requests per second.
 12. **No show material.** No character names, firm names, logos, images or quotes from the TV show anywhere in the repo.
+13. **Write down the reasoning for everything.** Log every action in `docs/worklog.md` with what was done, why, and what happened (including failures and mistakes). Every entry in `docs/decisions.md` states the decision, why, the alternatives considered, and the consequences. Say where each number or rule came from (the kickoff, the owner, a cited source, or Claude's own judgment). Update both files in the same commit as the work they describe.
 
 ## Writing style
 

@@ -1,6 +1,6 @@
 # Plan
 
-This plan follows the eight milestones in the kickoff. Work stops for the owner's approval at the end of each one. Choices that could change a result live in `docs/decisions.md`.
+This plan follows the eight milestones in the kickoff. Work stops for the owner's approval at the end of each one. Choices that could change a result live in `docs/decisions.md`. Every action and its reason is logged in `docs/worklog.md`.
 
 ## The question
 
@@ -18,7 +18,7 @@ The dataset is the contribution. The agents are a tool for building it. If the f
 
 ### 1. Plan (this milestone)
 
-Deliverables: `PLAN.md`, `CLAUDE.md`, `docs/decisions.md`, `.gitignore`, `.env.example`. No pipeline code.
+Deliverables: `PLAN.md`, `CLAUDE.md`, `docs/decisions.md`, `docs/worklog.md`, `.gitignore`, `.env.example`. No pipeline code.
 
 Done when: the owner has answered the open questions at the end of `docs/decisions.md`.
 

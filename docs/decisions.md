@@ -1,151 +1,302 @@
 # Decisions
 
-This file records every choice that could change a result. Each entry has a status:
+This file records every choice that could change a result. Nothing in this file is a finding.
 
-- **PROPOSED**: written by Claude, waiting for the managing partner (the project owner).
-- **APPROVED**: the owner agreed. It can still change, but the change is logged here with a date and a reason.
-- **FROZEN**: locked before the data it governs was collected or labeled. Changing it after freezing must be reported in the README as a deviation.
+Each entry has the same parts:
 
-Dates are written as YYYY-MM-DD. Nothing in this file is a finding.
+- **Status**: PROPOSED (written by Claude, waiting for the owner), APPROVED (the owner agreed), or FROZEN (locked before the data it governs was collected or labeled).
+- **Decision**: the rule itself.
+- **Why**: the reasoning behind it.
+- **Alternatives considered**: what else we could do, and why we did not.
+- **Consequences**: what the rule changes for scope, method or results.
+
+A change to an APPROVED decision is logged at the bottom of its entry with a date and a reason. A change to a FROZEN decision must also be reported in the README as a deviation. The step-by-step record of actions is in `docs/worklog.md`.
+
+Dates are YYYY-MM-DD. "The owner" is the project owner (the managing partner in the firm design). "The kickoff" is `PROMPT.md`.
 
 ---
 
 ## D1. Sources and licenses
 
-Status: PROPOSED
+**Status:** PROPOSED
 
-- **MAUD** (Wang et al., arXiv 2301.00876), CC BY 4.0. Used only for practice and to grade `effort_level`. Files come from the GitHub copy (`data.zip`), because the label we need is in `data/raw/main.csv`.
-- **SEC EDGAR** filings are U.S. government records. We publish links, accession numbers and short quotes, not full contract text.
-- **Our code** is MIT. **Our dataset** (`defense-merger-terms`) is CC BY 4.0.
-- EDGAR requests send a User-Agent built from the env var `SEC_USER_AGENT`. The client limits itself to 5 requests per second, half the SEC limit of 10.
+**Decision.**
+- MAUD (Wang et al., arXiv 2301.00876, CC BY 4.0) is used only for practice and to grade `effort_level`. Files come from the GitHub copy (`data.zip`).
+- SEC EDGAR is the only source for defense and comparison agreements.
+- Code is MIT. The dataset `defense-merger-terms` is CC BY 4.0.
+- EDGAR requests send a User-Agent from the env var `SEC_USER_AGENT` and stay at or under 5 requests per second.
+
+**Why.**
+- The kickoff says the label we need (`Limitations on Antitrust Efforts-Answer`) is in `data/raw/main.csv`, which is in the GitHub zip and not in the Hugging Face split files.
+- SEC filings are public records, so linking to them and quoting short passages is safe. Publishing full contract text is not needed and makes the dataset harder to keep clean.
+- CC BY 4.0 matches MAUD, so anyone who uses both faces one license rule.
+- The SEC limit is 10 requests per second. Using half leaves a margin for retries and keeps us far from being blocked.
+
+**Alternatives considered.** A commercial deal database (for example, one that lists all M&A deals with values) would make search easier. Rejected because it is paid and not reproducible by readers.
+
+**Consequences.** Everything in the dataset can be checked by anyone with a browser. Search is harder, because EDGAR has no "list all mergers" feature (see D4).
+
+---
 
 ## D2. What the five fields mean
 
-Status: PROPOSED
+### D2.1 "The government blocks the deal" means antitrust only
 
-Every non-null answer needs an exact quote and a section number. If no sentence supports an answer, the answer is `unclear` (or `silent` for `must_litigate`).
+**Status:** APPROVED by the owner on 2026-12-28.
 
-### D2.1 What "the government blocks the deal" means
+**Decision.** A deal is "blocked" when the agreement can be terminated because **antitrust** approval was not obtained or an **antitrust** order or suit stops the deal. Antitrust means:
+- the U.S. HSR Act waiting period (the pre-merger filing period run by the FTC and DOJ),
+- a suit, injunction or order by the FTC, the DOJ, a state attorney general or a court under antitrust law, and
+- foreign competition or merger control approvals (for example, the European Commission).
 
-This decides the primary field, so it needs a firm rule.
+Fee triggers tied only to other approvals (CFIUS national security review, export licenses, industry regulators) do **not** count as a block. If a fee trigger covers a group of approvals that includes antitrust (for example, any "Regulatory Restraint"), it counts, because an antitrust block would trigger it.
 
-**Proposal:** a deal is "blocked" when the agreement can be terminated because a required government approval was not obtained or a government order stops the deal. This covers:
+`effort_level` and `must_litigate` are also read for antitrust. If the agreement has one efforts clause for all approvals, that clause is used.
 
-- antitrust review (HSR Act waiting period, FTC, DOJ, foreign competition authorities), and
-- national security and foreign investment review (CFIUS and foreign equivalents), and
-- any other government approval the agreement lists as a closing condition.
+**Why.**
+- The owner chose antitrust only.
+- It matches MAUD, whose effort label is about antitrust, so our `effort_level` and MAUD's mean the same thing.
+- It matches the kickoff's Aerojet example, where the FTC sued.
+- It makes our numbers comparable with prior work on antitrust risk-shifting terms (Lin and Ricks; Wilson Sonsini and NERA).
 
-We record which approval types the fee covers in an extra column, `block_regimes` (for example `antitrust`, `cfius`, `other`). The headline counts all regimes. A sensitivity check counts antitrust only.
+**Alternatives considered.** Counting all government approvals, including CFIUS. Claude proposed this first, because foreign buyers of defense firms face CFIUS review. Rejected by the owner.
 
-**Why:** in defense, a foreign buyer may face CFIUS review, which can matter as much as antitrust. Counting antitrust only would miss that.
-
-**Open question for the owner:** keep all regimes in the headline, or antitrust only?
+**Consequences.**
+- A fee owed only when CFIUS (or another non-antitrust body) blocks the deal is labeled `buyer_fee_other_triggers_only`, not `yes`.
+- We will write a short note in `buyer_fee_notes` when a fee also covers CFIUS, so the information is not lost. It is not counted in any finding.
+- Limitation for the README: deals with foreign buyers may carry CFIUS protection that this dataset does not count.
 
 ### D2.2 `buyer_pays_if_blocked`: where `yes` ends and `conditional` starts
 
-- `yes`: the buyer owes a fee when the deal is terminated because of a block (D2.1), and the only extra requirements are **standard qualifiers**. Standard qualifiers are: the seller did not cause the failure by its own breach, and the other closing conditions were met or could have been met.
-- `conditional`: the fee also needs some **additional event** that is not a standard qualifier. Examples: the buyer must also have signed a specific other deal (Cubic, trap 2), the block must come from one named agency only, or the block must involve a specific remedy.
-- `buyer_fee_other_triggers_only`: a buyer fee exists, but no trigger is a block. Example: Perspecta (trap 1), where the triggers are buyer breach and failure to close.
+**Status:** APPROVED by the owner on 2026-12-28.
+
+**Decision.**
+- `yes`: the buyer owes a fee when the deal ends because of an antitrust block (D2.1), and the only extra requirements are **standard qualifiers**. Standard qualifiers are: (a) the seller did not cause the failure through its own breach, and (b) the other closing conditions were met or could have been met.
+- `conditional`: the fee also needs an **additional event** that is not a standard qualifier. Examples: the buyer must also have signed a specific other deal (Cubic, trap 2); the block must come from one named agency; the block must involve a specific remedy.
+- `buyer_fee_other_triggers_only`: a buyer fee exists, but no trigger is an antitrust block. Example: Perspecta (trap 1).
 - `no_buyer_fee`: no fee is payable by the buyer to the seller.
 
-A deal can have both a block trigger and other triggers. The block trigger decides the value.
+If a deal has both an antitrust trigger and other triggers, the antitrust trigger decides the value.
+
+**Why.** Almost every buyer fee has the two standard qualifiers. If they made a fee `conditional`, nearly every fee would be `conditional` and the split would carry no information. The split is useful only if `conditional` marks fees that are truly narrower than usual.
+
+**Alternatives considered.** Treating any extra requirement as `conditional`. Rejected for the reason above.
+
+**Consequences.** Labelers need a clear list of standard qualifiers. It goes in `docs/hand_check_guide.md`. Any qualifier not on the list makes the fee `conditional`, and new cases are added to the guide with an example.
 
 ### D2.3 `buyer_fee_usd`
 
-- The fee payable on the block trigger, in U.S. dollars, after all amendments filed before closing or termination.
-- If the fee has tiers (for example, it rises over time), record the highest tier in this column and describe the tiers in `buyer_fee_notes`.
-- `null` when `buyer_pays_if_blocked` is `no_buyer_fee`. When it is `buyer_fee_other_triggers_only`, record the other-trigger fee in `buyer_fee_other_usd` and leave `buyer_fee_usd` null.
+**Status:** PROPOSED
+
+**Decision.** The fee payable on the antitrust trigger, in U.S. dollars, after all amendments filed before the deal closed or ended. If the fee has tiers, record the highest tier here and describe the tiers in `buyer_fee_notes`. `null` when there is no antitrust buyer fee. A fee with other triggers only goes in `buyer_fee_other_usd`.
+
+**Why.** Amendments change fees (Cubic, trap 3), so the last amended value is the one that applied. The highest tier is the most a seller could receive, which is what a seller cares about.
+
+**Alternatives considered.** Recording the first tier. Rejected because it understates the protection in deals where the fee rises over time.
+
+**Consequences.** Every record must have `amendments_checked = true` before release.
 
 ### D2.4 `effort_level`
 
+**Status:** PROPOSED
+
+**Decision.**
+
 | Value | Meaning |
 |---|---|
-| `whatever_it_takes` | The buyer must accept any divestiture or condition the government demands ("hell or high water"). |
+| `whatever_it_takes` | The buyer must accept any divestiture or condition ("hell or high water"). |
 | `best_efforts_no_cap` | A best or reasonable best efforts duty with no stated limit on remedies. |
-| `capped` | The buyer must offer remedies only up to a stated limit (dollars, a materiality test, a list of assets, a material adverse effect). |
-| `no_duty_to_divest` | The buyer has no obligation to divest or accept conditions. |
+| `capped` | Remedies are required only up to a stated limit (dollars, materiality, listed assets, a material adverse effect). |
+| `no_duty_to_divest` | The buyer has no duty to divest or accept conditions. |
 | `unclear` | The limit is in an unfiled schedule, or the text cannot be classified. |
+
+**Why.** These five values map one to one onto groups of MAUD labels (D8), so MAUD can grade this field.
+
+**Alternatives considered.** Keeping all nine MAUD categories. Rejected because several have under 10 examples, too few to learn from or report on.
+
+**Consequences.** We lose detail inside `capped` (for example, dollar cap versus materiality). The detail is kept in the quote.
 
 ### D2.5 `must_litigate`
 
-`yes` (must contest a government suit or order), `no` (expressly not required), `buyer_decides` (the buyer controls whether to litigate), `silent` (the agreement says nothing).
+**Status:** PROPOSED
+
+**Decision.** `yes` (must contest an antitrust suit or order), `no` (expressly not required), `buyer_decides` (the buyer controls whether to litigate), `silent` (the agreement says nothing).
+
+**Why.** "Silent" and "no" are different. A silent agreement leaves the question to the efforts clause and to later dispute. Merging them would hide that.
+
+**Alternatives considered.** A yes or no field. Rejected for the reason above.
+
+**Consequences.** None beyond the four values.
 
 ### D2.6 `deadline`
 
-Stored as separate columns: `outside_date_initial`, `extension_terms` (quote), `outside_date_max` (latest possible date after all extensions), `extension_needs_regulatory_pending` (true or false). A date written as "12 months after the date of this Agreement" is converted to a calendar date, and the conversion is logged.
+**Status:** PROPOSED
+
+**Decision.** Separate columns: `outside_date_initial`, `extension_terms` (quote), `outside_date_max` (latest date after all extensions), `extension_needs_regulatory_pending` (true or false). A relative date ("12 months after the date of this Agreement") is converted to a calendar date, and the conversion is logged.
+
+**Why.** Extensions usually exist only because antitrust review is still running. Storing that link lets us ask how much extra time a seller gave for antitrust review.
+
+**Alternatives considered.** One free-text field. Rejected because it cannot be counted or compared.
+
+**Consequences.** Slightly more labeling work per deal.
+
+---
 
 ## D3. What counts as a defense deal
 
-Status: PROPOSED. Must be FROZEN before milestone 3 collection starts.
+**Status:** PROPOSED. Must be FROZEN before milestone 3 collection starts.
 
-**Proposed wording:**
+**Decision (proposed wording).**
 
 > A deal is in the defense set if all of the following hold.
 >
 > 1. **Public U.S. target.** On the signing date, the target files annual reports on Form 10-K with the SEC and its common stock is listed on the NYSE, Nasdaq or NYSE American.
-> 2. **Whole company.** The agreement is for the acquisition of the whole target company (by merger, tender offer followed by a merger, or a merger of equals). Sales of a division or a group of assets are excluded.
+> 2. **Whole company.** The agreement is for the acquisition of the whole target company (by merger, tender offer followed by a merger, or merger of equals). Sales of a division or a group of assets are excluded.
 > 3. **Signing date.** The agreement is dated from 2010-01-01 to 2025-12-31, inclusive. If an agreement is amended and restated, the date of the original agreement counts.
-> 4. **Deal value.** The deal value is at least $100 million in nominal dollars. Deal value is the equity value stated in the announcement press release or the 8-K. If only an enterprise value is stated, that is used and flagged.
+> 4. **Deal value.** At least $100 million in nominal dollars. Deal value is the equity value stated in the announcement press release or 8-K. If only an enterprise value is stated, that is used and flagged.
 > 5. **Defense revenue.** The target's last Form 10-K filed before the signing date states that at least 25% of its revenue for that fiscal year came from defense customers. Defense customers are: the U.S. Department of Defense and its military departments and agencies; prime contractors or higher-tier subcontractors, where the 10-K says the end customer is the Department of Defense; and foreign military sales made through the U.S. government. NASA, the Department of Homeland Security, the Department of Energy and the intelligence community count only when the 10-K groups them inside a defense figure it reports.
 > 6. **Not a SPAC.** Mergers where either party is a special purpose acquisition company are excluded.
 > 7. **Every agreement counts once.** Terminated deals stay in. If the same target signed two separate agreements (as Aerojet Rocketdyne did in 2020 and 2022), each agreement is its own record.
 
-**Edge cases that need an owner decision:**
+**Why, clause by clause.**
+1. **Form 10-K and a major exchange.** Clause 5 needs a 10-K to measure defense revenue, so the target must file one. Foreign companies file a different form (20-F) and are not "U.S. public companies" as the kickoff requires. Requiring a major exchange drops shell companies and thinly traded firms, whose deals are not comparable.
+2. **Whole company.** A division sale uses a different contract (an asset or stock purchase agreement), and the 10-K revenue split describes the parent, not the division. Both break the rule's logic.
+3. **Dates.** The range is from the kickoff. The original date counts for an amended and restated agreement, because that is when the terms were agreed. The amendment's changes are captured by `amendments_checked`.
+4. **$100 million, equity value, nominal.** The threshold is from the kickoff. Equity value is the number press releases state most often, so it can be found for nearly every deal. Nominal dollars keep the rule simple and repeatable.
+5. **25% defense revenue, last 10-K before signing.** The threshold is from the kickoff. The last 10-K before signing is what both sides knew when they negotiated, and it avoids using later information. Subcontractors are included because much of the defense industry sells to prime contractors rather than to DoD directly (Aerojet, for example, sells engines to missile makers). Leaving them out would drop much of the supplier base. Foreign military sales go through DoD, so they count. Civilian agencies are excluded by default because the question is about defense.
+6. **No SPACs.** The kickoff excludes them. A SPAC merger is a shell company buying an operating company, with very different deal terms.
+7. **Terminated deals stay.** Deals that died are the ones where blocked-deal terms mattered most. Dropping them would bias the data toward deals that closed.
 
-- **"U.S. government" without a breakdown.** Many contractors report "U.S. government" revenue and do not split out defense. Proposal: these fail rule 5 but are logged as `ambiguous_usg` with the reported share. We report how the headline changes if they are included.
-- **Merger of equals** (for example, two defense firms combine). Proposal: the target is the company whose shareholders end up with less than 50% of the combined company, or whose stock is cancelled. If that is unclear, log both and decide by hand.
-- **Exhibit number.** The kickoff says exhibit 2.1. Some agreements are filed as exhibit 2.2, 10.1, or as an annex to the proxy statement (DEFM14A). Proposal: search 2.1 first, then accept these, and log which exhibit was used.
+**Alternatives considered.**
+- Inflation-adjusted $100 million. Rejected for simplicity, but noted as a choice: $100 million in 2010 is worth more than $100 million in 2025, so the rule admits slightly smaller real deals in later years.
+- DoD only, without subcontractors. Rejected for the reason in clause 5.
 
-**Sensitivity runs (not the headline):** defense revenue cutoff at 10% and 50%.
+**Edge cases that need an owner decision.**
+- **"U.S. government" revenue with no defense breakdown.** Many contractors report only a total for the U.S. government. Proposal: these fail clause 5 but are logged as `ambiguous_usg` with the reported share. We report how the headline changes if they are included.
+- **Merger of equals.** Proposal: the target is the company whose shareholders own less than 50% of the combined company, or whose stock is cancelled. If unclear, log both and decide by hand.
 
-## D4. How candidates are found and logged
+**Consequences.** The count N depends heavily on clause 5 and on the `ambiguous_usg` choice. Sensitivity runs at 10% and 50% are reported as exploratory.
 
-Status: PROPOSED
+---
 
-The goal is every qualifying deal, not a sample. Search is wide first, then filtered by rules in D3.
+## D4. How candidates and agreements are found
 
-1. **Wide search** (any of these makes a candidate):
-   - EDGAR full-text search for merger agreement exhibits from 2010 to 2025, filed by companies in defense-related SIC codes (for example 3721, 3724, 3728, 3760, 3761, 3812, 3795, 3489, 3663, 7373, 8711).
-   - EDGAR full-text search of 10-K filings for phrases such as "Department of Defense" near "% of our revenue", then a check for a merger agreement filed by that company within the period.
-   - A hand list of known defense deals (from press coverage) used only to **test recall** of the search. Any hand-list deal the search misses is a bug to fix, and the miss is logged.
+### D4.1 Finding candidate deals
+
+**Status:** PROPOSED
+
+**Decision.**
+1. **Wide search.** Any of these makes a candidate:
+   - EDGAR full-text search for merger agreements from 2010 to 2025 filed by companies in defense-related industry codes (SIC codes, the SEC's industry labels; for example 3721 aircraft, 3761 guided missiles, 3812 navigation and guidance, 7373 computer systems design, 8711 engineering services).
+   - EDGAR full-text search of 10-K filings for "Department of Defense" near a percentage of revenue, then a check for a merger by that company.
+   - A hand list of known defense deals, used only to **test recall**. Every miss is a bug to fix, and the miss is logged.
 2. **Filter** each candidate against D3, rule by rule, with code where possible.
-3. **Log** every candidate in `data/candidates/candidates_log.csv` with: target name and CIK, buyer, signing date, accession number, each rule's pass or fail, the evidence for the decision, and a rejection reason. Rejected candidates are never deleted.
+3. **Log** every candidate in `data/candidates/candidates_log.csv`: target and CIK, buyer, signing date, accession number, pass or fail on each rule, evidence, and rejection reason. Rejected candidates are never deleted.
+4. **Defense revenue (D3.5):** code finds candidate 10-K sentences; the owner confirms each one. No model decides inclusion alone.
 
-The defense revenue rule (D3.5) needs reading a 10-K. The plan is: code finds candidate sentences with a percentage near defense terms, and the owner confirms each one. No model decides inclusion on its own.
+**Why.**
+- The goal is every qualifying deal. No single search finds them all. Industry codes miss IT contractors filed under general codes, and 10-K search misses companies that phrase revenue differently. Two different searches catch each other's misses.
+- The hand list tests the search without becoming the search. If it were the search, the dataset would contain only deals someone happened to remember.
+- A full rejection log lets a reader check that nothing was dropped for convenience.
+- Inclusion decides the headline denominator, so a human confirms it.
+
+**Alternatives considered.** Using only the hand list. Rejected because it cannot claim completeness.
+
+**Consequences.** Milestone 3 includes manual confirmation work for every candidate that passes the code filters.
+
+### D4.2 Where the agreement text comes from (the "exhibit 2.1" question)
+
+**Status:** PROPOSED. Claude recommends Option C.
+
+**Background (verified 2026-12-28 against 17 CFR 229.601, Regulation S-K Item 601, read at law.cornell.edu/cfr/text/17/229.601).**
+- SEC rules assign each type of exhibit a number. Paragraph (b)(2) is "Plan of acquisition, reorganization, arrangement, liquidation, or succession." That is why merger agreements are filed as exhibit **2**.
+- The ".1" is not defined by the rule. Instruction 3 to the exhibit table says only that "numerical subparts may be used." So 2.1 means "the first exhibit of type 2 in this filing." Exhibit 2.2 is the second, often an amendment, a voting agreement, or a second merger agreement.
+- Exhibit 10 is "Material contracts" (paragraph (b)(10)), a general category. Some filers put merger agreements there.
+- Paragraph (a)(5) lets filers omit schedules to exhibits if they are not material and the exhibit lists what was omitted. This is why some terms sit in unfiled schedules.
+- From experience, not verified for this project: a merger agreement also appears as Annex A of the proxy statement (form DEFM14A) or as an exhibit to a tender offer filing (form SC TO-T). These are filed weeks after signing, and a deal that dies early may never have one.
+
+**Options.**
+- **Option A: exhibit 2.1 only.** Simple and easy to repeat. But it misses any agreement filed as 2.2, 10.1, or only in a proxy. The headline would then be "X of N deals whose agreement was filed as exhibit 2.1," not "X of N deals." The misses are not random (filing habits differ by law firm and year), so they could bias the result.
+- **Option B: any exhibit 2.x.** Catches amendments and second agreements filed as 2.2 or 2.3. Still misses agreements filed under exhibit 10 or only in a proxy.
+- **Option C: find deals first, then find the agreement wherever it is filed.** The unit is the deal, not the exhibit. For each qualifying deal, code looks for the agreement in this order: target 8-K exhibit 2.x, buyer 8-K exhibit 2.x, exhibit 10.x or 99.x, proxy Annex A, tender offer exhibit. Later amendments are found the same way.
+
+**Why Option C.** The headline claims every qualifying deal. Only Option C keeps that claim true, because a deal never drops out because of how its lawyers numbered an exhibit.
+
+**Consequences of Option C for scope and method.**
+- **Scope** does not change. D3 decides which deals are in. The exhibit number only changes where we look.
+- **More search code.** Exhibit 10 holds many other contracts (credit agreements, employment agreements), so code must recognize a merger agreement by its title and content, and a test must check that.
+- **Duplicates.** The same agreement is often filed by the target, by the buyer, and again in the proxy. Code must keep one copy, recorded in `source_url`, and the duplicate check must catch the rest.
+- **Which copy counts.** The original signed agreement is the base. Amendments are read in date order. A proxy copy is used only when no 8-K copy exists, and that is flagged.
+- **New columns:** `source_form` (8-K, DEFM14A, SC TO-T) and `exhibit_number`, so a reader can see where each agreement came from.
+- **Quote check** is unchanged. Quotes are checked against whichever document is the source.
+
+**Alternatives considered.** Options A and B, above.
+
+---
 
 ## D5. How comparison deals are matched
 
-Status: PROPOSED. Must be FROZEN before any comparison deal is labeled.
+**Status:** PROPOSED. Must be FROZEN before any comparison deal is labeled.
 
-> For each defense deal, code picks two comparison deals from the pool of deals that meet D3 rules 1, 2, 4, 6 and 7, and whose target's last 10-K shows **less than 10%** of revenue from defense customers.
+**Decision.**
+
+> For each defense deal, code picks two comparison deals from deals that meet D3 rules 1, 2, 3, 4, 6 and 7, and whose target's last 10-K shows **less than 10%** of revenue from defense customers.
 >
-> 1. The comparison deal's signing date is within 365 days of the defense deal's signing date (before or after).
-> 2. Among those, pick the two whose deal value is closest to the defense deal's value on a log scale.
-> 3. Ties are broken by the closer signing date, then by a fixed random seed (`MATCH_SEED`, stored in config).
-> 4. Matching is without replacement. Defense deals are processed from earliest signing date to latest.
-> 5. If fewer than two deals qualify, the window widens to 18 months and the widening is logged.
+> 1. Signed within 365 days of the defense deal (before or after).
+> 2. Closest in deal value on a log scale.
+> 3. Ties broken by the closer signing date, then by a fixed random seed (`MATCH_SEED` in config).
+> 4. Without replacement. Defense deals are processed in signing date order.
+> 5. If fewer than two deals qualify, the window widens to 18 months, and the widening is logged.
 
-**Why the gap from 10% to 25%:** a target with 15% defense revenue is not clearly either kind. Leaving that band out keeps the two groups distinct. These deals are logged but not used in the primary test.
+**Why the 10% limit.** This was Claude's judgment. It has no outside source. The reasoning:
+- The defense group starts at 25%. If the comparison group were "under 25%," a target with 24% defense revenue could be a comparison deal while one with 25% is a defense deal. Those two firms are nearly the same, so the comparison would blur the difference we want to test.
+- A gap between the groups (10% to 25%) keeps them clearly different. Deals in the gap are logged but not used in the primary test.
+- 10% was picked because the kickoff already uses 10% as a sensitivity cutoff. Using the same number keeps the cutoffs consistent: at the 10% sensitivity setting, the defense group starts where the comparison group ends, and the gap disappears.
+- A log scale for value. In dollars, $200 million vs $300 million and $5.1 billion vs $5.2 billion are equally close (both $100 million apart). In relative terms the second pair is far closer (about 2% apart versus 50%). A log scale measures the relative gap, which better reflects how similar two deals are in size.
 
-**Practical issue:** this needs a pool of non-defense public deals with known deal values. Building that pool for 16 years is large. The plan is to build it only within each defense deal's window, which keeps it small.
+**Alternatives considered.**
+- **Under 25%, no gap.** Uses every deal and is the simplest rule. But near-25% firms on both sides weaken the contrast.
+- **Zero defense revenue** (the 10-K reports none). The cleanest contrast. But many industrial firms have some small government sales, so the pool shrinks and checking "zero" is hard.
+- **A different gap, such as under 5%.** Same logic as 10%, with a smaller pool. No reason to prefer it over 10%.
+
+**Consequences.**
+- The test compares "defense deals" with "deals by firms with little defense business," not with "all other deals." The README must say so.
+- Each comparison deal needs a 10-K check, but for most non-defense firms (software, retail, health care) this is quick.
+- Building a pool of non-defense deals for 16 years is large. We build it only inside each defense deal's 365-day window.
+
+---
 
 ## D6. The one primary test (pre-registered)
 
-Status: PROPOSED. Must be FROZEN before any labeling (milestone 4).
+**Status:** PROPOSED. Must be FROZEN before any labeling (milestone 4).
 
+**Decision.**
 - **H1:** the share of deals with `buyer_pays_if_blocked` equal to `yes` or `conditional` differs between defense deals and comparison deals.
 - **Unit:** one agreement. Only records whose primary field is `human_blind` or `human_verified` count.
 - **Statistic:** the defense share minus the comparison share, computed within matched sets and averaged across sets.
-- **Test:** two-sided permutation test that shuffles the defense or comparison label **within each matched set**. 100,000 permutations, fixed seed. Alpha 0.05. Run once, after all labels are final.
+- **Test:** two-sided permutation test that shuffles the defense or comparison label within each matched set. 100,000 permutations, fixed seed, alpha 0.05, run once after all labels are final.
 - **Interval:** 95% interval from a bootstrap that resamples whole matched sets (10,000 resamples).
-- **Wording rule:** if p is 0.05 or more, write "no difference detected with this sample", never "there is no difference".
-- **Everything else is exploratory** and is labeled that way: other fields, fee size, the 10% and 50% cutoffs, antitrust-only blocks.
+- **Wording rule:** if p is 0.05 or more, write "no difference detected with this sample," never "there is no difference."
+- **Headline (Level 1):** "X of N defense deals made the buyer pay if antitrust review blocked the deal." `yes` and `conditional` are reported separately and combined.
+- Everything else is exploratory and labeled that way.
 
-**Headline (Level 1):** "X of N defense deals made the buyer pay if the government blocked the deal." We report `yes` and `conditional` separately and combined.
+**Why.**
+- One pre-registered test prevents trying many tests and reporting the one that worked.
+- Shuffling within matched sets respects the matching. Shuffling across all deals would ignore it and give the wrong p-value.
+- Resampling whole sets for the interval keeps each defense deal with its comparisons.
+- Combining `yes` and `conditional` for H1 asks "does the seller have any antitrust fee protection," which is the kickoff's question. Reporting them separately in the headline keeps the detail.
 
-### D6.1 Power
+**Alternatives considered.** Fisher's exact test on unmatched groups. Simpler, but it ignores the matching, which was built to control for time and deal size.
 
-The kickoff gave a power table assuming a 28% comparison rate. On 2026-12-28 Claude reproduced it exactly with **Fisher's exact test** (two-sided, alpha 0.05, unmatched groups):
+**Consequences.** The labels must be final before the test runs. The test cannot be rerun with a different setup without reporting it as a deviation.
+
+### D6.1 Power and the 28% comparison rate
+
+**Status:** PROPOSED
+
+**Where 28% came from.** It is in the kickoff, section 6: "With a comparison rate of 28% and simple unmatched groups, my calculation gives this chance of detecting a real difference." Claude did not choose it. Claude only checked that the table follows from it. The kickoff gives no source for 28%, and the owner has said there is none.
+
+**What Claude checked.** On 2026-12-28, Claude reproduced the kickoff's table exactly with **Fisher's exact test** (two-sided, alpha 0.05, unmatched groups). A two-proportion z-test gives higher numbers (27% instead of 19% in the top left). The table's numbers are correct given 28%. Whether 28% is realistic is unknown.
 
 | True defense rate | 30 vs 30 | 30 vs 60 | 50 vs 50 |
 |---|---|---|---|
@@ -153,69 +304,93 @@ The kickoff gave a power table assuming a 28% comparison rate. On 2026-12-28 Cla
 | 60% | 63% | 82% | 88% |
 | 70% | 88% | 97% | 99% |
 
-A two-proportion z-test gives higher numbers (for example 27% instead of 19% in the top left). Fisher's test is the more cautious one, so we keep its numbers for planning.
+**Decision (proposed).**
+1. Treat 28% as an unsourced guess and label it that way everywhere.
+2. Look for a published rate of antitrust buyer fees in U.S. public deals (for example, the Wilson Sonsini and NERA study). Check that its definition and population match ours before using it.
+3. Whether or not a source is found, report power across a range of comparison rates (for example 10% to 50%), so the plan does not rest on one number.
+4. After milestone 3 gives N, rerun power by simulation for the real matched design.
+5. Never set the comparison rate from our own comparison labels. That would use the data before the test is frozen.
 
-The real design is matched sets of 1 defense and 2 comparison deals with a permutation test. After milestone 3 gives the real count, power is rerun by simulation for that exact design. **The 28% comparison rate is an assumption with no source yet.** It should be replaced by a cited figure (for example from the Wilson Sonsini and NERA study) or marked as a guess.
+**Why.** Power depends heavily on the comparison rate. A wrong guess could make us think a small sample can detect a gap it cannot. A range shows how much the plan depends on the guess.
+
+**Consequences.** The README power section will show a range, and will name its source or say there is none.
+
+---
 
 ## D7. Sealed test set
 
-Status: PROPOSED
+**Status:** PROPOSED
 
-- After milestone 3, code picks 20 defense deals with a fixed seed (`SEALED_SEED`, committed before the draw).
-- The owner labels them blind (milestone 4) before any agent runs on them.
-- Before the scored run, we commit a SHA-256 hash of the sealed label file. The file is checked against this hash at scoring time.
-- Agents are never developed or tuned on these 20 deals. The code refuses to run on sealed accession numbers unless the `--sealed-run` flag is set, and that flag can be used once.
+**Decision.** After milestone 3, code draws 20 defense deals with a seed committed before the draw. The owner labels them blind. Before the scored run, the SHA-256 hash of the label file is committed. The code refuses to run on sealed accession numbers except with a one-time `--sealed-run` flag.
+
+**Why.** Committing the seed first means the owner cannot redraw until the set looks convenient. Committing the hash means the labels cannot change after agents run. The code lock stops accidental tuning on the test set.
+
+**Alternatives considered.** Owner picks the 20 by hand. Rejected because hand-picking can favor easy deals.
+
+**Consequences.** Development uses only MAUD and the trap cases (milestone 5).
+
+---
 
 ## D8. MAUD mapping
 
-Status: PROPOSED
+**Status:** PROPOSED
 
-- The `Filename (anon)` numbers in `data/raw/main.csv` do not match the files in `data/contracts/` (the kickoff reports 0 of 153 matched). We never join on that number.
-- We join by long clause text: for each CSV row, take its longest quoted text spans and find the single contract file that contains them word for word after whitespace normalization. Company names are a second check.
-- A test asserts that the mapping is one to one and covers every contract file. Any row with zero or several matches fails the test.
-- The 153 rows for 152 contracts gap is investigated in milestone 2, and the answer is written here.
+**Decision.** Never join on `Filename (anon)`. Map each CSV row to one contract file by its longest quoted text spans, matched word for word after whitespace normalization, with company names as a second check. A test asserts the mapping is one to one and covers every file. The 153 rows for 152 contracts gap is investigated in milestone 2 and explained here.
 
-MAUD can grade only `effort_level`. The kickoff's mapping table from MAUD labels to our values is used as written, pending a check of the row counts in milestone 2.
+**Why.** The kickoff reports 0 of 153 numbers matched (Cubic is `contract_79.pdf` in the CSV but `contract_41.txt` on disk). A join on that number would silently give every contract the wrong label. Long passages are used because short clauses repeat across contracts.
+
+**Alternatives considered.** Join on company name only. Rejected as the main key because MAUD anonymizes some names and the same company can appear in more than one agreement.
+
+**Consequences.** Milestone 2 must pass this test before any agent runs on MAUD.
+
+---
 
 ## D9. Label sources
 
-Status: PROPOSED
+**Status:** PROPOSED
 
-Each field has `<field>_label_source`, one of:
+**Decision.** Each field has `<field>_label_source`: `human_blind`, `human_verified`, `agent_only`, or `maud_lawyer`. Only `human_blind` and `human_verified` count in findings.
 
-- `human_blind`: the owner labeled it without seeing any agent answer.
-- `human_verified`: the owner checked an agent answer against its quote in the source and accepted or corrected it.
-- `agent_only`: no human has checked it. Never counts in a finding.
-- `maud_lawyer`: from MAUD's labels.
+**Why.** Readers must be able to tell which answers a person checked. Agent answers that nobody checked cannot support a finding.
+
+**Consequences.** Every defense and comparison record needs a human check before release.
+
+---
 
 ## D10. Models and cost
 
-Status: PROPOSED
+**Status:** PROPOSED
 
-- Model names live in config, not in code.
-- Every model request and response is cached on disk, keyed by a hash of the request, so reruns are free.
-- A hard cost cap stops the run. Default cap is $5 per run. Any run expected to cost more needs the owner's approval first.
-- The project reports whether the full firm beats one associate working alone, on accuracy and cost. If it does not, the README says so.
+**Decision.** Model names in config. Every request and response cached on disk by a hash of the request. Hard cost cap of $5 per run by default. Any run expected to cost more needs the owner's approval first. The README reports whether the full firm beats one associate alone, on accuracy and cost.
+
+**Why.** Caching makes reruns free and results repeatable. The cap and the approval rule come from the kickoff. Comparing with one associate alone tests whether the firm design is worth its cost.
+
+**Consequences.** If the firm does not win, the README says so plainly.
+
+---
 
 ## D11. Facts from the kickoff that are not yet verified
 
-None of these go into the README until checked against the source:
+None of these go into the README until checked against the source.
 
 - Aerojet 2020 deal: $150,000,000 seller fee, no buyer antitrust fee, sections 5.9, 8.1, 8.3.
-- Aerojet 2022 deal: $95.6 million seller fee, $406.3 million buyer fee. Outcome of the L3Harris deal.
+- Aerojet 2022 deal: $95.6 million seller fee, $406.3 million buyer fee, and the outcome.
 - FTC suit in January 2022 and Lockheed termination in February 2022.
-- MAUD: 152 agreements, median length about 52,000 words, label counts in D8, 153 rows.
+- MAUD: 152 agreements, median about 52,000 words, the label counts, 153 rows.
 - Perspecta (`contract_110.txt`, 8.4(d) and (e)), $242,534,936 buyer fee.
-- Cubic (`contract_41.txt`, 7.02(c)), Antitrust Failure definition, amendment from $113,635,760 to $169,479,619. Cubic as `contract_79.pdf` in the CSV.
-- Lin and Ricks, "How Deals Die", 5,058 agreements. Wilson Sonsini and NERA study, over 700 agreements.
+- Cubic (`contract_41.txt`, 7.02(c)), the Antitrust Failure definition, the amendment from $113,635,760 to $169,479,619, and Cubic as `contract_79.pdf` in the CSV.
+- Lin and Ricks, 5,058 agreements. Wilson Sonsini and NERA, over 700 agreements.
 - EDGAR full-text search coverage from 2001.
-- GitHub pauses scheduled workflows in inactive public repos.
+- GitHub pausing scheduled workflows in inactive public repos.
+- The 28% comparison rate (see D6.1).
+
+Verified so far: the exhibit numbering rules in D4.2 (2026-12-28).
+
+---
 
 ## Open questions for the owner
 
-1. D2.1: should the headline count CFIUS and other approvals, or antitrust only?
-2. D2.2: do you accept the "standard qualifiers" rule for `yes` vs `conditional`?
-3. D3: do you approve the defense rule wording, including the `ambiguous_usg` handling and the merger-of-equals rule?
-4. D3: may we accept exhibits other than 2.1 (2.2, 10.1, proxy annex)?
-5. D5: do you approve the comparison pool cutoff of under 10% defense revenue?
-6. D6.1: is there a source for the 28% comparison rate?
+1. **D3:** do you approve the defense rule wording, the `ambiguous_usg` handling, and the merger-of-equals rule?
+2. **D4.2:** Option A (exhibit 2.1 only), B (any 2.x) or C (find deals first, then the agreement wherever it is)? Claude recommends C.
+3. **D5:** keep the under-10% comparison pool with a gap, or use under 25% with no gap?
+4. **D6.1:** do you approve treating 28% as a guess, searching for a published rate, and reporting power across a range?
