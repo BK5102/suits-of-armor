@@ -154,7 +154,7 @@ def test_falls_back_to_article_headings_when_numbers_are_missing():
     arts = ["THE MERGER", "COVENANTS", "CONDITIONS", "TERMINATION"]
     roman = ["I", "II", "III", "IV"]
     text = "".join(
-        f"ARTICLE {r}\n\n{t}\n\nTopic . Body text about {t.lower()}.\n" for r, t in zip(roman, arts)
+        f"ARTICLE {r}\n\n{t}\n\nTopic . Body text about {t.lower()}.\n" for r, t in zip(roman, arts, strict=True)
     ) + "IN WITNESS WHEREOF\n"
     doc = split_sections(text)
     assert [s.number for s in doc.sections] == ["1.0", "2.0", "3.0", "4.0"]

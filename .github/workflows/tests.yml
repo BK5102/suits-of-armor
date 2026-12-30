@@ -17,4 +17,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --all-groups
-      - run: uv run pytest -q
+      - name: Lint
+        run: uv run ruff check
+      - name: Type check
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest -q

@@ -126,7 +126,9 @@ def find_quotes_not_in_source(r: DealRecord, documents: Sequence[str] | None) ->
     return out
 
 
-def find_fee_too_large(r: DealRecord, fee_cap_exceptions: Mapping[str, str] | None = None) -> list[CheckError]:
+def find_fee_too_large(
+    r: DealRecord, fee_cap_exceptions: Mapping[str, str] | None = None
+) -> list[CheckError]:
     reason = (fee_cap_exceptions or {}).get(r.accession_number, "").strip()
     out: list[CheckError] = []
     for name in ("buyer_fee_usd", "buyer_fee_other_usd"):

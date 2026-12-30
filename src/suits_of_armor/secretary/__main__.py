@@ -81,7 +81,10 @@ def main(argv: list[str] | None = None) -> int:
 
             con = store.connect()
             rec = fetch_and_store(client, con, args.accession_number, args.url)
-            print("already stored, skipped" if rec is None else f"stored {rec.local_path} sha256={rec.sha256}")
+            if rec is None:
+                print("already stored, skipped")
+            else:
+                print(f"stored {rec.local_path} sha256={rec.sha256}")
         elif args.command == "locate":
             from suits_of_armor.secretary.locator import Deal, locate_agreement
 

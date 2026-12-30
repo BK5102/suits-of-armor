@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Iterable
-from datetime import date, datetime, timezone
-from enum import Enum
+from datetime import UTC, date, datetime
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
@@ -28,14 +28,14 @@ from suits_of_armor import config
 LOG_PATH = config.CANDIDATES_DIR / "candidates_log.csv"
 
 
-class RuleResult(str, Enum):
+class RuleResult(StrEnum):
     PASS = "pass"
     FAIL = "fail"
     UNKNOWN = "unknown"  # not checked yet
     AMBIGUOUS_USG = "ambiguous_usg"  # rule 5 only: "U.S. government" revenue with no defense split (D3)
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     PENDING = "pending"
     KEPT = "kept"
     REJECTED = "rejected"
@@ -85,7 +85,7 @@ class CandidateRow(BaseModel):
         return v.zfill(10) if v.isdigit() else v
 
     @model_validator(mode="after")
-    def _consistent(self) -> "CandidateRow":
+    def _consistent(self) -> CandidateRow:
         for name in RULE_FIELDS:
             if name != "rule5_defense_revenue" and getattr(self, name) == RuleResult.AMBIGUOUS_USG.value:
                 raise ValueError(f"{name}: ambiguous_usg is allowed only for rule 5")
@@ -142,7 +142,7 @@ class CandidateLog:
         previous = self.latest().get(row.key)
         if previous is not None and previous.content() == row.content():
             return False
-        stamped = row.model_copy(update={"logged_at": now or datetime.now(timezone.utc).replace(tzinfo=None)})
+        stamped = row.model_copy(update={"logged_at": now or datetime.now(UTC).replace(tzinfo=None)})
         new_file = not self.path.exists()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", newline="", encoding="utf-8") as fh:

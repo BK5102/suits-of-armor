@@ -2,10 +2,10 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from test_schemas import CUBIC_AMENDED_FEE, PLACEHOLDER_QUOTE, answer, base_record, make_record
 
 from suits_of_armor import checks as c
 from suits_of_armor.schemas import DealRecord
-from test_schemas import CUBIC_AMENDED_FEE, PLACEHOLDER_QUOTE, answer, base_record, make_record
 
 SOURCE = f"Article 1. {PLACEHOLDER_QUOTE}. Article 2. More text here."
 

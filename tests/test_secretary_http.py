@@ -1,5 +1,7 @@
 """SecClient: User-Agent, rate limit, retries, cache. All offline (httpx.MockTransport)."""
 
+import itertools
+
 import httpx
 import pytest
 
@@ -74,7 +76,7 @@ def test_client_never_exceeds_limit_across_urls(tmp_path):
     c, _ = make_client(handler, tmp_path, clock=clock)
     for i in range(20):
         c.get_bytes(f"https://www.sec.gov/{i}")
-    gaps = [b - a for a, b in zip(times, times[1:])]
+    gaps = [b - a for a, b in itertools.pairwise(times)]
     assert min(gaps) >= 1 / config.SEC_MAX_REQUESTS_PER_SECOND - 1e-9
 
 

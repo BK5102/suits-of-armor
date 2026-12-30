@@ -29,7 +29,8 @@ MEANS_RE = re.compile(
 REFERENCE_RE = re.compile(
     _TERM
     + r"\s*(?:shall\s+)?(?:has|have)\s+the\s+(?:respective\s+)?meanings?\s+"
-    + r"(?:set\s+forth|ascribed(?:\s+to\s+(?:such\s+term|it))?|given(?:\s+to\s+(?:such\s+term|it))?|assigned|specified|provided)"
+    + r"(?:set\s+forth|ascribed(?:\s+to\s+(?:such\s+term|it))?"
+    + r"|given(?:\s+to\s+(?:such\s+term|it))?|assigned|specified|provided)"
     + r"[^.\n]{0,80}?(?:Section|Article)\s+(?P<target>[\dIVX]+(?:\.\d+)?(?:\([a-z]+\))?)"
 )
 INLINE_RE = re.compile(

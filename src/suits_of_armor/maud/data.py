@@ -52,7 +52,7 @@ def load_main_csv(maud_dir: Path | str) -> tuple[list[str], list[MainRow]]:
         header = next(reader)
         rows = []
         for i, values in enumerate(reader):
-            cells = dict(zip(header, values))
+            cells = dict(zip(header, values, strict=True))
             rows.append(MainRow(i, cells[FILENAME_COL], cells[ANON_COL], cells))
     return header, rows
 

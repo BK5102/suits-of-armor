@@ -23,12 +23,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from test_schemas import answer, base_record
 
 from suits_of_armor.paralegal.sections import split_sections
 from suits_of_armor.paralegal.text import load_text
 from suits_of_armor.quotes import MIN_QUOTE_CHARS, find_quote, normalize
 from suits_of_armor.schemas import BuyerPaysIfBlocked, DealRecord
-from test_schemas import answer, base_record
 
 GOLD_PATH = Path(__file__).parent / "fixtures" / "traps" / "maud_trap_gold.json"
 GOLD = json.loads(GOLD_PATH.read_text(encoding="utf-8"))

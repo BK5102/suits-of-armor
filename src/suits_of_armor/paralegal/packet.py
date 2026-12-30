@@ -11,9 +11,10 @@ Selection rules (plain code, no model):
   articles state facts about the parties; the duties and fees live elsewhere.
 - Efforts: sections scored by (mentions of an antitrust or government-approval
   word; bank deals say "Regulatory Approval") x (1 + mentions of "efforts"),
-  times 4 when the title names efforts, approvals, filings or consummation. The top section always goes in. Up to two more go in if
-  they score at least a quarter of the top, or if their title names efforts,
-  regulatory or antitrust matters, filings, approvals or consents.
+  times 4 when the title names efforts, approvals, filings or consummation.
+  The top section always goes in. Up to two more go in if they score at
+  least a quarter of the top, or if their title names efforts, regulatory or
+  antitrust matters, filings, approvals or consents.
 - Termination: every section whose title contains "terminat".
 - Fees: sections that mention a termination fee (also called a termination
   payment, termination amount or break-up fee), with a fee, expense,

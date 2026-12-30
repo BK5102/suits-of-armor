@@ -105,13 +105,14 @@ def match(defense_deals: list[Deal], candidates: list[Deal], *, seed: int,
     # id first, so the rank does not depend on the order deals were passed in.
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(pool))
-    tie_rank = {deal_id: int(r) for deal_id, r in zip(sorted(pool), order)}
+    tie_rank = {deal_id: int(r) for deal_id, r in zip(sorted(pool), order, strict=True)}
 
     used: set[str] = set()
     for d in sorted(defense_deals, key=lambda x: (x.signing_date, x.deal_id)):
         log_value = math.log(d.deal_value_usd)
 
-        def candidates_within(days: int) -> list[Deal]:
+        def candidates_within(days: int, d: Deal = d) -> list[Deal]:
+            # d is bound as a default so the helper cannot see a later loop value.
             return [c for c in pool.values() if c.deal_id not in used
                     and abs((c.signing_date - d.signing_date).days) <= days]
 

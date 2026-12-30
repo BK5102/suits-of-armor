@@ -16,10 +16,10 @@ import itertools
 import json
 import math
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterable, Sequence
 
 import numpy as np
 from scipy.stats import beta
@@ -305,7 +305,7 @@ def run_primary_test(sets: Iterable[MatchedSet], *, frozen_commit: str, labels_f
     interval = bootstrap_interval(usable.values, n_bootstrap, seed)
     record = PrimaryTestRecord(
         frozen_commit=frozen_commit,
-        run_at_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        run_at_utc=datetime.now(UTC).isoformat(timespec="seconds"),
         alpha=alpha, seed=seed, n_permutations=n_permutations, n_bootstrap=n_bootstrap,
         n_sets_used=len(usable.values), dropped_sets=usable.dropped_sets,
         dropped_comparisons=usable.dropped_comparisons,
@@ -349,7 +349,7 @@ def cohen_kappa(labels_a: Sequence[str], labels_b: Sequence[str]) -> float:
         raise ValueError("Need two label lists of the same nonzero length")
     n = len(labels_a)
     cats = sorted(set(labels_a) | set(labels_b))
-    po = sum(a == b for a, b in zip(labels_a, labels_b)) / n
+    po = sum(a == b for a, b in zip(labels_a, labels_b, strict=True)) / n
     pe = sum((labels_a.count(c) / n) * (labels_b.count(c) / n) for c in cats)
     if math.isclose(pe, 1.0):
         return float("nan")

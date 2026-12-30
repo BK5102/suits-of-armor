@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import duckdb
@@ -64,7 +64,7 @@ def fetch_and_store(
         document_url=url,
         sha256=digest,
         local_path=_display_path(path),
-        fetched_at=now or datetime.now(timezone.utc).replace(tzinfo=None),
+        fetched_at=now or datetime.now(UTC).replace(tzinfo=None),
         cik=cik,
         form_type=form_type,
         exhibit_number=exhibit_number,

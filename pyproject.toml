@@ -13,7 +13,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "mypy>=1.10",
     "pytest>=8",
+    "ruff>=0.6",
 ]
 
 [build-system]
@@ -26,3 +28,25 @@ packages = ["src/suits_of_armor"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+extend-exclude = ["data", ".claude"]
+
+[tool.ruff.lint]
+# E/W: style errors, F: real bugs (unused names, undefined names), I: import order,
+# B: likely bugs (bugbear), UP: modern syntax for Python 3.12, SIM: simpler code.
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+# UP046 asks for the new "class X[T]" generic syntax. Pydantic models keep the
+# Generic[T] form, which is the form pydantic's docs use for generic models.
+ignore = ["UP046"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests hold long contract quotes that cannot be wrapped without changing them.
+"tests/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+files = ["src"]

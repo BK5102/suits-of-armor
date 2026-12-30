@@ -232,7 +232,7 @@ def test_effort_label_counts_match_kickoff(mapping):
 def test_committed_mapping_still_holds_on_the_files(maud, mapping):
     """Fast check: each text-mapped row's chunks really are in its file."""
     header, rows, contracts = maud
-    for r, row in zip(mapping, rows):
+    for r, row in zip(mapping, rows, strict=True):
         if r["method"] != "text":
             continue
         text = md.normalize_ws(contracts[r["mapped_files"].split(";")[0]])

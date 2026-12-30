@@ -21,7 +21,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
-from enum import Enum
+from enum import StrEnum
 
 from suits_of_armor.secretary import edgar
 from suits_of_armor.secretary.http import SecClient
@@ -94,12 +94,14 @@ def candidate_filings(
     for role, subs in sources:
         for f in subs.filings:
             form = _base_form(f.form)
-            if form in EIGHT_K_FORMS and _in_window(f.filed_date, deal.signing_date, EIGHT_K_WINDOW):
-                out.append(CandidateFiling(role, subs.cik, f))
-            elif form in PROXY_FORMS and _in_window(f.filed_date, deal.signing_date, PROXY_WINDOW):
-                out.append(CandidateFiling(role, subs.cik, f))
-            elif form in TENDER_FORMS and _in_window(f.filed_date, deal.signing_date, TENDER_WINDOW):
-                out.append(CandidateFiling(role, subs.cik, f))
+            for forms, window in (
+                (EIGHT_K_FORMS, EIGHT_K_WINDOW),
+                (PROXY_FORMS, PROXY_WINDOW),
+                (TENDER_FORMS, TENDER_WINDOW),
+            ):
+                if form in forms and _in_window(f.filed_date, deal.signing_date, window):
+                    out.append(CandidateFiling(role, subs.cik, f))
+                    break
     return out
 
 
@@ -150,7 +152,7 @@ def rank_documents(docs: Iterable[CandidateDocument]) -> list[CandidateDocument]
 # recognizing a merger agreement -------------------------------------------
 
 
-class DocKind(str, Enum):
+class DocKind(StrEnum):
     MERGER_AGREEMENT = "merger_agreement"
     AMENDMENT = "amendment"
     OTHER = "other"
@@ -169,9 +171,11 @@ _MERGER_TITLES = [
     r"transaction agreement",
 ]
 _AMENDMENT_TITLES = [
-    r"amendment (no\.?|number) ?\w* to (the )?(amended and restated )?agreement and plan of (merger|reorganization)",
+    r"amendment (no\.?|number) ?\w* to (the )?(amended and restated )?"
+    r"agreement and plan of (merger|reorganization)",
     r"amendment (no\.?|number) ?\w* to (the )?merger agreement",
-    r"(first|second|third|fourth|fifth) amendment to (the )?(agreement and plan of (merger|reorganization)|merger agreement)",
+    r"(first|second|third|fourth|fifth) amendment to (the )?"
+    r"(agreement and plan of (merger|reorganization)|merger agreement)",
 ]
 _OTHER_TITLES = [
     r"credit agreement",
@@ -301,7 +305,9 @@ class LocateResult:
     checked: tuple[tuple[CandidateDocument, DocKind, str], ...]  # every document checked, with the decision
 
 
-def list_candidate_documents(client: SecClient, filings: Iterable[CandidateFiling]) -> list[CandidateDocument]:
+def list_candidate_documents(
+    client: SecClient, filings: Iterable[CandidateFiling]
+) -> list[CandidateDocument]:
     docs: list[CandidateDocument] = []
     for cf in filings:
         for d in edgar.filing_index(client, cf.cik, cf.filing.accession_number):

@@ -15,7 +15,7 @@ Run:  uv run python scripts/power_table.py
 
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import cache
 from math import ceil, comb
 
 ALPHA = 0.05
@@ -43,7 +43,7 @@ def fisher_two_sided_p(a: int, n1: int, c: int, n2: int) -> float:
     return sum(p for p in probs.values() if p <= observed * (1 + TIE_TOLERANCE))
 
 
-@lru_cache(maxsize=None)
+@cache
 def rejection_region(n1: int, n2: int, alpha: float = ALPHA) -> tuple[tuple[int, int], ...]:
     """Every (a, c) outcome that Fisher's test rejects at this alpha.
 

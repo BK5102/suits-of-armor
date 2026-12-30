@@ -241,12 +241,15 @@ class DealRecord(BaseModel):
                     f"buyer_fee_usd must be empty when buyer_pays_if_blocked is '{bp}'. A fee "
                     "with no antitrust trigger goes in buyer_fee_other_usd (D2.3)."
                 )
-            if bp is BuyerPaysIfBlocked.BUYER_FEE_OTHER_TRIGGERS_ONLY:
-                if self.buyer_fee_other_usd is None and not self.buyer_fee_notes.strip():
-                    raise ValueError(
-                        "buyer_fee_other_triggers_only needs buyer_fee_other_usd, or "
-                        "buyer_fee_notes explaining why the amount is missing."
-                    )
+            if (
+                bp is BuyerPaysIfBlocked.BUYER_FEE_OTHER_TRIGGERS_ONLY
+                and self.buyer_fee_other_usd is None
+                and not self.buyer_fee_notes.strip()
+            ):
+                raise ValueError(
+                    "buyer_fee_other_triggers_only needs buyer_fee_other_usd, or "
+                    "buyer_fee_notes explaining why the amount is missing."
+                )
             if bp is BuyerPaysIfBlocked.NO_BUYER_FEE and self.buyer_fee_other_usd is not None:
                 raise ValueError("no_buyer_fee cannot have a buyer_fee_other_usd.")
 

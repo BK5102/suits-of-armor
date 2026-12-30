@@ -343,10 +343,7 @@ def split_sections(text: str) -> Document:
     # End of the main agreement.
     mid = chain[len(chain) // 2].pos
     w = WITNESS_RE.search(text, mid)
-    if w:
-        main_end = text.rfind("\n", 0, w.start()) + 1
-    else:
-        main_end = len(text)
+    main_end = text.rfind("\n", 0, w.start()) + 1 if w else len(text)
     # An amendment title also ends the main agreement. Some files have no
     # signature block for the main agreement, so the first IN WITNESS WHEREOF
     # sits inside the amendment (contract 140).

@@ -280,3 +280,22 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 - **Action:** Reran the complete suite with the MAUD data and the full remap, reran the Paralegal coverage on all 152 MAUD files, and reran mypy.
 - **Why:** The trap tests and the annex fix changed code after the first audit run, so the earlier numbers no longer proved anything.
 - **Result:** 245 passed, 0 skipped (4 minutes). Without MAUD data, as CI runs: 224 passed, 21 skipped. Coverage unchanged where expected: efforts 152, termination 151, fee 150, definitions 152 (misses: contract 53 has no numbered sections, contract 88 is truncated, contract 30 calls its fee only "the Fee"). mypy: no issues. Committed locally; not pushed, pending the owner's review.
+
+### 40. Pushed the audit commit
+
+- **Action:** `git push origin main` (5ecb664..c9f504b), approved by the owner.
+- **Result:** GitHub matches local `main`.
+
+### 41. Added a linter (ruff) and the type checker (mypy) to the project and to CI
+
+- **Action:** Added `ruff` and `mypy` to the dev dependencies, with settings in `pyproject.toml`. Rules chosen: E and W (style errors), F (real bugs such as unused or undefined names), I (import order), B (likely bugs), UP (modern Python 3.12 syntax), SIM (simpler code). Line length 110. Fixed every finding, then added "Lint" and "Type check" steps before the tests in `.github/workflows/tests.yml`.
+- **Why:** The owner asked for it after the audit (step 33) found the project had no linter. Running both in CI means a style or type problem blocks a push the same way a failing test does. Rule set and line length are Claude's judgment: these catch bugs without forcing a reformat of every file.
+- **What changed in the code, and why each is safe:**
+  - Six `zip()` calls now say `strict=True`, so a length mismatch raises an error instead of silently dropping items. The one in `maud/data.py` would catch a malformed MAUD row; the full MAUD tests still pass, so no row is malformed. One test compared each item with the next, so it now uses `itertools.pairwise`.
+  - Three Secretary enums moved from `(str, Enum)` to `StrEnum`, which the schema already uses. Comparisons and stored values are unchanged; only `str()` now gives the value ("kept") instead of "Status.KEPT", which is what the candidate log summary already assumed.
+  - In `scoring/matching.py`, the helper inside the matching loop now binds the current defense deal explicitly. It was already correct (the helper is used within the same loop step), but the explicit binding removes any doubt.
+  - Long lines were wrapped and one nested `if` was combined.
+  - **A mistake caught:** ruff's automatic fix merged three readable `if` branches in `secretary/locator.py` into one 273-character condition. Behavior was the same but it was unreadable. Rewrote it as a short loop over (forms, window) pairs with the same behavior.
+  - Rule UP046 (new generic class syntax) is turned off with a reason: pydantic generic models keep the `Generic[T]` form.
+- **Not done:** `ruff format` would reformat 33 files. Skipped, because a mass reformat buries real changes in history. It can be a separate, format-only commit if the owner wants it.
+- **Result:** ruff: all checks passed. mypy: no issues in 30 source files. Tests: 224 passed, 21 skipped without MAUD; the MAUD mapping, trap and section tests also pass with MAUD.

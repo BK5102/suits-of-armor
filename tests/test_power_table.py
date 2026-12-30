@@ -4,10 +4,9 @@ The Fisher p-values are checked against SciPy, an independent implementation,
 so the power table does not rest only on our own code.
 """
 
+import power_table as pt
 import pytest
 from scipy.stats import fisher_exact
-
-import power_table as pt
 
 
 @pytest.mark.parametrize(
