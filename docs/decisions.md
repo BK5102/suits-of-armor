@@ -381,6 +381,30 @@ How to read it: if comparison deals have the fee 29% of the time, 30 defense dea
 
 **Consequences.** Milestone 2 must pass this test before any agent runs on MAUD.
 
+**Results (2026-12-29, agent 1, code in `src/suits_of_armor/maud/`, output `data/derived/maud_mapping.csv`).**
+- Confirmed: for the 152 rows that have a file, no `Filename (anon)` number equals its file number (0 of 152). Joining on it would mislabel every contract.
+- **Why 153 rows for 152 files:**
+  - 153 rows = 151 agreements with files + 1 extra row (Soliton and AbbVie labeled twice, rows 40 and 41, both mapping to `contract_127.txt`; they agree on the antitrust effort label) + 1 row with no file (Welbilt and Ali Group, row 124; no file in `data.zip` mentions either company).
+  - 152 files = 151 distinct agreements + 1 duplicate copy (`contract_148.txt` and `contract_149.txt` are byte-identical, both Kimco and Weingarten).
+- 151 rows map with high confidence by text. One row needed a documented override: Magellan Health and Centene (row 81) belongs to `contract_88.txt`, whose title page names both companies, but the file is cut off at page 30 (16,340 words) and has no efforts section, so text matching alone picked the wrong file.
+- Label counts match the kickoff exactly (9, 37, 28, 21, 15, 12, 7, 19, 5 = 153). After the D2.4 mapping: `capped` 83, `best_efforts_no_cap` 37, `no_duty_to_divest` 19, `whatever_it_takes` 9, `unclear` 5.
+- Cubic is `contract_79.pdf` in the CSV and `contract_41.txt` on disk. Perspecta is `contract_110.txt`.
+- Median contract length 52,093 words (mean 55,017; range 16,340 to 156,415). Matches the kickoff's "about 52,000".
+
+**D8a. How MAUD is counted for grading.** Status: PROPOSED (agent 1).
+- Decision: grade `effort_level` on 150 agreements: Soliton counted once, Welbilt dropped (no text), Magellan dropped (its file has no efforts section).
+- Why: the grader needs text that contains the clause, and counting one deal twice would inflate the score.
+- Alternatives: grade all 153 rows. Rejected: it double-counts Soliton and two rows cannot be graded.
+- Consequences: every MAUD effort score is stated as out of 150, with the three exclusions named.
+
+**D8b. Matching thresholds.** Status: PROPOSED (agent 1).
+- Decision: a match is `high` with at least 10 matched text pieces, at least half of the row's pieces, a margin of at least 5 over the runner-up file, at most 1 piece found only in the runner-up, and a passing company-name check. Otherwise it can be `high_name_separated`: margin of at least 1, at most 3 runner-up-only pieces, and a name token on the winner's title page that is not on the runner-up's. Anything else needs a written override.
+- Why: agreements drafted from the same law-firm template share most of their text (two Nicolet deals, two Bonanza Creek deals), so the top score alone is not enough. It mapped Magellan to the wrong file.
+- Alternatives: top score only. Rejected for that reason.
+- Consequences: two overrides, each with written evidence in the code.
+
+**D8c. Normalization for mapping.** Status: PROPOSED (agent 1). Whitespace only. Why: keeps matching word for word; lowercasing and quote changes were never needed.
+
 ---
 
 ## D9. Label sources
@@ -409,22 +433,30 @@ How to read it: if comparison deals have the fee 29% of the time, 30 defense dea
 
 ## D11. Facts from the kickoff that are not yet verified
 
-None of these go into the README until checked against the source.
+None of these go into the README until checked against the source. Full evidence for the 2026-12-29 checks is in `docs/fact_checks.md` (agent 5) and in D8 (agent 1).
 
-- Aerojet 2020 deal: $150,000,000 seller fee, no buyer antitrust fee, sections 5.9, 8.1, 8.3.
-- Aerojet 2022 deal: $95.6 million seller fee, $406.3 million buyer fee, and the outcome.
-- FTC suit in January 2022 and Lockheed termination in February 2022.
-- MAUD: 152 agreements, median about 52,000 words, the label counts, 153 rows.
-- Perspecta (`contract_110.txt`, 8.4(d) and (e)), $242,534,936 buyer fee.
-- Cubic (`contract_41.txt`, 7.02(c)), the Antitrust Failure definition, the amendment from $113,635,760 to $169,479,619, and Cubic as `contract_79.pdf` in the CSV.
-- Lin and Ricks, 5,058 agreements.
-- EDGAR full-text search coverage from 2001.
-- GitHub pausing scheduled workflows in inactive public repos.
+Still not verified:
+- The exact FTC filing date (January 25, 2022). Secondary sources only; the FTC page refused automated requests. "Late January 2022" is verified through Lockheed's release.
+- Whether any other open, defense-specific merger terms dataset exists. None found as of 2026-12-29; four gated Hugging Face datasets could not be read. The README must say "none found as of" a date, not "first".
 
-Verified so far:
+Verified 2026-12-29:
+- Aerojet and Lockheed, 2020: $150,000,000 seller fee (section 8.3(b)); no buyer fee of any kind; section 5.9 is the efforts clause (5.9(g) gives Parent the unilateral right to decide whether to litigate); section 8.1 sets an Outside Date of December 21, 2021, extendable to March 21, 2022.
+- Aerojet and L3Harris, 2022: $95.6 million seller fee (section 7.3(a)) and $406.3 million buyer fee on antitrust failure (section 7.3(b)). **Correction to the kickoff's pointer: the 2022 efforts clause is section 5.7, not 5.9.** The deal closed on July 28, 2023 (L3Harris release, SEC exhibit 99.1).
+- Lockheed terminated on February 13, 2022, after the FTC sued "late last month" (Lockheed release).
+- MAUD: 152 agreements, CC BY 4.0 (arXiv paper, Appendix A.1, and the Hugging Face card; the GitHub repo has no license file, so cite the paper). The deals closed in 2021 and are over $200 million.
+- MAUD files: 153 rows, label counts, median about 52,000 words, Cubic and Perspecta identities (D8).
+- Perspecta: "'Parent Termination Fee' means a cash amount equal to $242,534,936" (8.4(j)); triggers in 8.4(d) and (e) are Parent breach and Parent's failure to close only. So `buyer_fee_other_triggers_only`.
+- Cubic: 7.02(c)(i) applies when "there exists an Antitrust Failure", and the definition requires that Parent "enters into a definitive agreement to effect the matter set forth on Section 5.06(c) of the Parent Disclosure Letter". So `conditional`. The other deal is described only in an unfiled disclosure letter. The definition also covers foreign investment review, which D2.1 does not count.
+- Cubic amendment (Amendment No. 1, March 30, 2021, section 1.3(b)): the fee goes from $113,635,760 to $169,479,619. **New: section 1.4 also moves the Outside Date from November 7, 2021 to July 31, 2021.** The `deadline` trap test must use the amended date.
+- Lin and Ricks: "5,058 definitive merger agreements involving U.S. public company targets signed between 1996 and 2020."
+- EDGAR full-text search covers 2001 onward, including exhibits (SEC FAQ).
+- GitHub disables scheduled workflows in public repos after 60 days without repository activity (GitHub Docs).
+- Cravath (Hall and Fiore): 15% (2020), 16% (2021), 22% (2022), and the sample definition, read at the source. The PDF cover says 2022 guide while the file name and Collins say 2023. Cravath counts antitrust-specific triggers only (see the D12 note).
+
+Verified earlier:
 - The exhibit numbering rules in D4.2 (2026-12-28).
 - Wilson Sonsini and NERA reviewed "over 700 merger agreements from 2004-2019" (2026-12-28, see D6.1).
-- The 15%, 16% and 22% rates cited in Dale Collins's 2026 class notes, page 38 (2026-12-28, see D12). The Cravath report he cites was not opened.
+- The 15%, 16% and 22% rates cited in Dale Collins's 2026 class notes, page 38 (2026-12-28, see D12). The Cravath source itself was read on 2026-12-29 (above).
 - The D12 power table, recomputed by `scripts/power_table.py` (2026-12-28).
 - Withdrawn: the kickoff's 28% rate and its power table (D12).
 
@@ -475,6 +507,7 @@ How to read a cell: if comparison deals have the fee 22% of the time, then with 
 - **Why this is a good anchor for us.** Despite the label "heightened regulatory risk," the Cravath sample is close to our comparison pool: U.S. public targets, $100 million and up, mostly all public deals. It is the closest match to our population found so far.
 - **Remaining differences.** It covers 2019 to 2022 only, while our deals run 2010 to 2025. It counts deals with an ARTF, which may not draw the line between antitrust triggers and other triggers exactly as D2.1 and D2.2 do. It includes defense deals, which we separate out.
 - The 28% and 40% rows have no source. They only show the range.
+- **Note added 2026-12-29:** agent 5 opened the Cravath source. It confirms the figures and the sample, and it counts **antitrust-specific** fee triggers only. D2.1 also counts broad triggers that cover antitrust (for example, any "Regulatory Restraint"). So, for the same deals, our comparison rate should be equal to or higher than Cravath's, not lower. The 15% and 22% rows are best read as lower anchors.
 
 **The pilot (milestone 3b).** Decided by the owner on 2026-12-28.
 - Code picks 15 comparison deals using a saved random seed.
@@ -514,12 +547,110 @@ How to read a cell: if comparison deals have the fee 22% of the time, then with 
 
 ---
 
+## D14. Secretary choices (EDGAR search and storage)
+
+**Status:** PROPOSED (agent 2, 2026-12-29). Code: `src/suits_of_armor/secretary/`.
+
+**D14a. Filing windows around the signing date.** 8-K: 3 days before to 15 days after. Proxy forms: 0 to 365 days after. Tender offer (SC TO-T): 0 to 120 days after.
+- Why: an Item 1.01 8-K is due within four business days of signing; the margins catch late filers. Proxies and tender offers come later.
+- Alternatives: wider windows (more requests and noise) or narrower ones (more misses).
+- Consequences: an agreement filed outside a window is missed. The recall test in D4.1 should catch such misses.
+
+**D14b. More proxy-like forms in the search.** DEFM14C, PREM14A, S-4, S-4/A and 424B3, with DEFM14A still first.
+- Why: stock deals and deals approved by written consent carry the agreement in these forms, not in a DEFM14A.
+- Alternatives: DEFM14A only, as D4.2 literally lists.
+- Consequences: more documents to check, fewer misses.
+
+**D14c. A candidate is keyed by target CIK plus signing date.**
+- Why: D3 rule 7 counts each agreement once, and one target can sign two agreements (Aerojet). The accession number cannot be the key, because it is unknown before the agreement is found and differs when the same agreement is filed twice.
+- Alternatives: key by accession number.
+- Consequences: if a signing date is corrected later, a new row is added and checked by hand.
+
+**D14d. Extra candidate log columns:** `buyer_cik`, `deal_value_usd`, `defense_revenue_share`, `found_by`, `status`.
+- Why: `found_by` shows which search found each deal, which is needed to measure recall. The numbers are needed for the 10% and 50% sensitivity runs.
+- Alternatives: keep everything in a free-text evidence column.
+- Consequences: a wider CSV.
+
+**D14e. Stored bytes are kept once**, in `data/cache/raw/<accession>/`, and not also in the HTTP cache.
+- Why: two copies of every contract waste space and can drift. The `raw_filings` table records the SHA-256 of the stored bytes, so any change is caught.
+- Consequences: skipping already-stored filings relies on `raw_filings`, not on the HTTP cache.
+
+**Must be checked live before use:** the full-text search parameters and response fields, the submissions JSON layout, and the filing index page layout were written from documentation and tested only against hand-written fakes. The first live run should be a handful of requests to confirm them.
+
+---
+
+## D15. Record schema, quote check and loud checks
+
+**Status:** PROPOSED (agent 3, 2026-12-29). Code: `src/suits_of_armor/schemas.py`, `quotes.py`, `checks.py`.
+
+**D15a. Quote normalization.** Before comparing, both texts get: whitespace runs collapsed to one space; curly quotes made straight; invisible characters removed (soft hyphen, zero-width space and joiners, word joiner, byte order mark); HTML character references decoded. Nothing else: case, punctuation, hyphens and digits must match exactly. Matches are reported as offsets into the original text.
+- Why: these four differences change how the same visible text is stored, not what it says. Anything looser (lowercasing, dropping punctuation) would let wrong quotes pass.
+- Alternatives: whitespace only (agent 1 used this for MAUD mapping, which worked there because both sides came from the same files). Agent-written quotes may use other quote styles, so the quote check needs the extra steps.
+- Consequences: HTML must be turned into text before checking. Removing invisible characters goes slightly beyond the rules first given to the agent and needs the owner's approval.
+
+**D15b. A word hyphenated across a line break is not rejoined.** Why: rejoining means guessing whether the hyphen is part of the word ("non-appealable"). Consequences: a quote must keep the hyphen.
+
+**D15c. A quote must be at least 20 characters after normalization.** Why: short strings such as "Termination Fee" or "$242,534,936" appear everywhere and prove nothing. Consequences: short facts are quoted inside their sentence.
+
+**D15d. "Nothing found" answers** (`unclear`, `silent`, `no_buyer_fee`) may have an empty quote, but then the notes must say what was searched. Why: there is usually no sentence that proves something is absent. Alternatives: always require a quote, which is impossible for many deals.
+
+**D15e. An escalated field has no value and must have notes.** Why: escalated fields are never guessed (kickoff section 3).
+
+**D15f. Fee columns.** `buyer_fee_other_usd` may sit beside `yes` or `conditional` (a deal can have an antitrust fee and a separate fee for other triggers) and is forbidden with `no_buyer_fee`. `yes` or `conditional` without `buyer_fee_usd` is allowed only if `buyer_fee_notes` explains why (for example, the amount is in an unfiled schedule).
+
+**D15g. `maud_lawyer` labels are not allowed in deal records.** Why: MAUD is practice data, not part of the defense or comparison sets.
+
+**D15h. Defense revenue rules in the schema.** A defense record needs a defense revenue share of at least 25% plus evidence. An `ambiguous_usg` record may be below 25% but never counts in a finding. A comparison record needs a share under 10% and cannot be `ambiguous_usg`. Consequences: a `defense_revenue_share` column is required, which also supports the 10% and 50% sensitivity runs.
+
+**D15i. Money is stored as an exact decimal.** Why: amounts are kept exactly as written, cents included.
+
+**D15j. Exceptions to two loud checks need a written reason.** A fee above 20% of deal value fails unless its accession number is listed with a reason (real fees can be higher; Collins lists one of 39.8%). A MAUD file matched by more than one row fails unless a reason is given (needed for Soliton, D8).
+
+**D15k. Extra record columns:** `target_name`, `target_cik`, `buyer_name`, `deal_value_is_enterprise_value`, `defense_revenue_share`, `defense_evidence_accession`, `extension_terms_section`, `amendments`. Why: the duplicate check, the D3 flags and the amendment check need them.
+
+---
+
+## D16. Statistics and matching details
+
+**Status:** PROPOSED (agent 4, 2026-12-29). Code: `src/suits_of_armor/scoring/stats.py`, `matching.py`. Tested on synthetic data only.
+
+**D16a. Missing labels in the primary test.** A comparison deal with a missing label (no value, `escalated`, `unclear`, or not human-checked) is dropped from its set. A set is dropped if its defense label is missing or no comparison label is left. Kept sets may have different sizes.
+- Why: D9 says only human labels count, and the D6 statistic still works with sets of different sizes.
+- Alternatives: drop any set with a missing label (wastes data), or count missing as 0 (biased).
+- Consequences: the output lists every dropped set and dropped comparison.
+
+**D16b. Every matched set counts equally** in the average, whatever its size. Why: D6 says to average across sets.
+
+**D16c. p-value = (count of permuted |statistic| at least the observed |statistic| + 1) / (permutations + 1).** Why: the observed labeling is one of the possible ones, so p is never 0 and false alarms stay at or below 5%.
+
+**D16d. Bootstrap interval: percentile method.** Why: simple, and D6 named no method. Alternatives: BCa (corrects bias and skew, harder to explain). Consequences: coverage may run a little under 95% with few sets; simulation gave 88% or more.
+
+**D16e. Run-once lock on the primary test.** The function requires a frozen git commit hash (written into the output), `labels_final=True`, and an output file that does not exist yet (opened in create-only mode, so a second run fails). Consequences: rerunning means deleting the output, which must be reported as a deviation.
+
+**D16f. 18 months is 548 days** (18 x 365.25 / 12, rounded up), so it uses the same day count as D5's 365 days.
+
+**D16g. Seeded tie-breaks** give each pool deal one random rank from the seed after sorting by ID, so the result does not depend on input order.
+
+**D16h. Pool exclusions:** deals in the 10% to 25% gap, at 25% or more, with unknown share, flagged `ambiguous_usg`, failing other D3 rules, or with no positive deal value. A share of exactly 10% is in the gap, because D5 says "less than 10%".
+
+**D16i.** Clopper-Pearson returns exactly 0 for 0 of n and exactly 1 for n of n. Cohen's kappa returns "undefined" (NaN) when chance agreement is 100%, because reporting 1 or 0 would mislead.
+
+**Open points for the owner:**
+- `ambiguous_usg` deals are excluded from the comparison pool. They could instead qualify as comparisons if their total U.S. government revenue is under 10%.
+- If even 18 months finds fewer comparison deals than needed, the matcher takes what exists and logs the shortfall.
+- Matching defense deals in signing-date order can leave later deals with worse matches. This is what D5 says, but it is worth knowing.
+
+---
+
 ## Open questions for the owner
 
 Answered on 2026-12-28: D3 wording, `ambiguous_usg` and the merger-of-equals rule (approved); D4.2 (Option C); D5 cutoff (under 10% with a gap); D6.1 (approved, then superseded by D12); D12 correction and pilot (decided by the owner); D13 Harvey not used (2026-12-29).
 
 Still open:
 1. **D5:** matching steps 1 to 5 (365-day window, closest log deal value, tie-breaks, no replacement, widen to 18 months if needed).
-2. **D12 pilot:** freeze D6 before the pilot; set the comparison ratio after the pilot; draw from deals in the defense windows; reuse pilot labels; Clopper-Pearson interval. Approve or change.
-3. **Milestone 3 stop rule:** was "stop if fewer than 25 deals qualify" based on the old power table? If so, it should be revisited.
-4. **D1, D2.3 to D2.6, D4.1, D6, D7 to D10:** still PROPOSED.
+2. **D12 pilot:** freeze D6 before the pilot; set the comparison ratio after the pilot; draw from deals in the defense windows; reuse pilot labels; Clopper-Pearson interval.
+3. **Milestone 3 stop rule:** was "stop if fewer than 25 deals qualify" based on the old power table?
+4. **D8a:** grade MAUD `effort_level` on 150 agreements (Soliton once, Welbilt and Magellan dropped).
+5. **D14 to D16:** the agents' proposed choices for the Secretary, the schema and quote check, and the statistics. In particular: D15a (removing invisible characters in the quote check) and the D16 question of whether `ambiguous_usg` deals can be comparison deals.
+6. **Live SEC access:** set `SEC_USER_AGENT` in `.env` (a name and email) so the Secretary's formats can be checked with a handful of requests and milestone 3 can start.
+7. **D1, D2.3 to D2.6, D4.1, D6, D7, D9, D10:** still PROPOSED.

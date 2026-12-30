@@ -177,4 +177,34 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
   5. Fact checks for the D11 list: `docs/fact_checks.md`.
   6. Paralegal section finder, plain search code with no model: `src/suits_of_armor/paralegal/`.
 - **Why:** These pieces do not depend on each other's code, so they can be built at the same time. Separate worktrees stop agents from overwriting each other. No agent edits the shared docs (`decisions.md`, `worklog.md`, `PLAN.md`); each reports its actions and proposed decisions, and I merge them into the docs. That keeps one consistent record. Excluded for now: the associates and senior partner, which call a paid model (D10 needs the owner's approval first), and the review tool, which depends on the schemas from agent 3. No agent calls SEC EDGAR live, because that needs `SEC_USER_AGENT` with the owner's email, which has not been provided.
-- **Result:** Recorded when the agents finish.
+- **Result:** All six worktrees actually started at c960630, the commit before the skeleton, not at 65f6032 as I told them. The code agents noticed and fast-forwarded to 65f6032 before starting; no work was lost. Each agent's result is in steps 24 to 29.
+
+### 24. Merged agent 4: statistics and matching
+
+- **Action:** Reviewed the code (in particular the within-set shuffle in `permutation_distribution`), then merged branch `worktree-agent-ade64b39a12853e23` with a merge commit. Also added `.claude/worktrees/` to `.gitignore`.
+- **Why:** The review was to confirm the permutation test shuffles the defense label only within each matched set, as D6 requires. It does: each permutation picks, per set, which deal is called the defense deal. A merge commit (not a fast-forward) keeps each agent's work visible as one unit in the history. The worktree folders sit inside the repo and would otherwise show up as untracked files.
+- **Result:** 53 tests passed. The agent's proposed choices are D16.
+
+### 25. Merged agent 5: fact checks
+
+- **Action:** Merged branch `worktree-agent-adaa28378315a8e97` (`docs/fact_checks.md`). Checked it for em dashes.
+- **Why:** Every fact must be checked before the README uses it (kickoff section 11).
+- **Result:** Nearly all facts verified at primary sources. Corrections: the 2022 efforts clause is section 5.7, not 5.9; the exact FTC date is secondary only. Recorded in D11. **One process issue:** agent 5 fetched four SEC pages with `curl` using a generic User-Agent with no contact details. The SEC asks automated clients to identify themselves with contact details, and our own rule (D1) is to use `SEC_USER_AGENT`. It was a handful of requests and caused no errors, but it did not follow our rule. Future SEC requests go only through the Secretary client, which refuses to run without `SEC_USER_AGENT`.
+
+### 26. Merged agent 3: schema, quote check, loud checks
+
+- **Action:** Reviewed `quotes.py` (normalization and the map back to original offsets), then merged branch `worktree-agent-acfd35969aa2b4d6b`.
+- **Why:** The quote check is the core safeguard of the project ("code, not a model, checks quotes"), so it got a direct review.
+- **Result:** 120 tests passed. Proposed choices are D15. The agent briefly created a file outside its assigned set (`tests/conftest.py`) and removed it before committing.
+
+### 27. Merged agent 2: Secretary
+
+- **Action:** Reviewed the rate limiter, then merged branch `worktree-agent-ab52e210d1cba975a`.
+- **Why:** The rate limit protects us from being blocked by the SEC, so I checked that calls are spaced at least 0.2 seconds apart and cannot burst. They are.
+- **Result:** 179 tests passed. Proposed choices are D14. The EDGAR formats were coded from documentation and tested on fakes only; they need a short live check once `SEC_USER_AGENT` is set. Amendment discovery is not wired into the locator yet.
+
+### 28. Merged agent 1: MAUD mapping (milestone 2)
+
+- **Action:** Checked that `data/derived/maud_mapping.csv` contains no contract text (it holds file names, match evidence and labels), merged branch `worktree-agent-ac5460e3fb8833f6d`, and ran the MAUD tests on the real files.
+- **Why:** CLAUDE.md rule 10 forbids committing full contract text. The real-data tests are skipped in CI (MAUD is not in the repo), so I ran them locally.
+- **Result:** 186 passed and 13 skipped in the normal run. 19 passed and 1 skipped with MAUD data (the skipped one is the optional 2-minute full remap, which the agent ran and which reproduced the CSV exactly). The 153 rows vs 152 files gap is explained (D8). All three trap facts are confirmed, plus a new one: the Cubic amendment also moves the Outside Date. Proposed choices are D8a to D8c.
