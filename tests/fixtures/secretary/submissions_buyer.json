@@ -1,0 +1,11 @@
+{"cik": "2222222", "name": "EXAMPLE BUYER INC", "sic": "3812", "sicDescription": "Search, Detection, Navigation, Guidance",
+ "tickers": ["EXB"], "exchanges": ["NYSE"],
+ "filings": {"recent": {
+   "accessionNumber": ["0000000002-20-000002"],
+   "filingDate": ["2020-12-22"],
+   "reportDate": ["2020-12-20"],
+   "form": ["8-K"],
+   "primaryDocument": ["buyer8k.htm"],
+   "primaryDocDescription": ["8-K"],
+   "items": ["1.01,9.01"]},
+  "files": [{"name": "CIK0002222222-submissions-001.json", "filingCount": 1, "filingFrom": "2001-01-01", "filingTo": "2010-12-31"}]}}
