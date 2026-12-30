@@ -114,9 +114,10 @@ def test_amendment_found_but_not_read():
 
 
 def test_trap3_cubic_amendment_must_be_read():
-    data = base_record(buyer_pays_if_blocked=answer("conditional"),
-                       buyer_fee_usd=answer(CUBIC_AMENDED_FEE),
-                       amendments=["PLACEHOLDER amendment reference"],
+    # Cubic after Amendment No. 1 (D18): the fee sits in the other-triggers column.
+    data = base_record(buyer_pays_if_blocked=answer("buyer_fee_other_triggers_only"),
+                       buyer_fee_other_usd=answer(CUBIC_AMENDED_FEE),
+                       amendments=["Amendment No. 1"],
                        amendments_checked=False)
     r = DealRecord(**data)
     with pytest.raises(c.CheckFailures) as e:

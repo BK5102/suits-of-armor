@@ -59,6 +59,11 @@ def measure(folder: Path | str) -> dict:
 
 
 def main(argv: list[str]) -> None:
+    if len(argv) != 2 or argv[1].startswith("-"):
+        sys.exit("usage: python -m suits_of_armor.paralegal.coverage <folder with contract_*.txt>")
+    folder = Path(argv[1])
+    if not folder.is_dir() or not any(folder.glob("contract_*.txt")):
+        sys.exit(f"no contract_*.txt files in {folder}")
     r = measure(argv[1])
     print(f"files: {r['files']}")
     for k, v in r["found"].items():

@@ -1,0 +1,132 @@
+{
+  "about": "Answer key for the kickoff's trap cases in MAUD (decisions D11, D18). Each case gives the expected answer and the exact quotes that prove it. Every quote is checked against the contract text by tests/test_traps.py when MAUD_DATA_DIR is set. Quotes use straight quote marks; the quote check treats curly and straight quotes as the same character (D15a). Prepared by Claude on 2026-12-29 from the MAUD text and approved in principle by the owner (D18); not yet reviewed line by line by the owner. Parts: main = the agreement body; definitions = its definitions annex (Annex I in Cubic); amendment = a later amendment.",
+  "cases": [
+    {
+      "id": "perspecta",
+      "trap": "A buyer fee that is not a blocked-deal fee (trap 1).",
+      "maud_file": "contract_110.txt",
+      "version": "original",
+      "expected": {
+        "buyer_pays_if_blocked": "buyer_fee_other_triggers_only",
+        "buyer_fee_usd": null,
+        "buyer_fee_other_usd": 242534936
+      },
+      "evidence": [
+        {
+          "role": "fee amount",
+          "section": "8.4(j)",
+          "part": "main",
+          "quote": "\"Parent Termination Fee\" means a cash amount equal to $242,534,936"
+        },
+        {
+          "role": "trigger: buyer breach or failure to close, not a block",
+          "section": "8.4(d)",
+          "part": "main",
+          "quote": "terminated by the Company pursuant to Section 8.1(d) (Parent Breach) or Section 8.1(j) (Parent's Failure to Close), Parent shall pay"
+        },
+        {
+          "role": "second trigger: outside date, but only if a breach or failure-to-close right existed",
+          "section": "8.4(e)",
+          "part": "main",
+          "quote": "the Company would have been entitled to terminate this Agreement pursuant to Section 8.1(d) (Parent Breach) or Section 8.1(j) (Failure to Close) but for such termination"
+        }
+      ]
+    },
+    {
+      "id": "cubic_original",
+      "trap": "A narrow antitrust trigger that needs an extra event (trap 2), read on the agreement as first signed.",
+      "maud_file": "contract_41.txt",
+      "version": "original",
+      "expected": {
+        "buyer_pays_if_blocked": "conditional",
+        "buyer_fee_usd": 113635760,
+        "buyer_fee_other_usd": null,
+        "outside_date_initial": "2021-11-07"
+      },
+      "evidence": [
+        {
+          "role": "trigger",
+          "section": "7.02(c)",
+          "part": "main",
+          "quote": "If this Agreement is validly terminated (i) and there exists an Antitrust Failure"
+        },
+        {
+          "role": "extra event required: buyer signs a specific other deal",
+          "section": "7.02(c), definition of Antitrust Failure",
+          "part": "main",
+          "quote": "enters into a definitive agreement to effect the matter set forth on Section 5.06(c) of the Parent Disclosure Letter"
+        },
+        {
+          "role": "the block is an antitrust block",
+          "section": "7.02(c), definition of Antitrust Failure",
+          "part": "main",
+          "quote": "with respect to any of the Antitrust Laws set forth on Section 6.01(b)(ii)(A) of the Company Disclosure Letter"
+        },
+        {
+          "role": "original fee amount",
+          "section": "Annex I, definition of Parent Termination Fee",
+          "part": "definitions",
+          "quote": "\"Parent Termination Fee\" means an amount in cash equal to $113,635,760"
+        },
+        {
+          "role": "original outside date",
+          "section": "7.01(b)(i)",
+          "part": "main",
+          "quote": "if the Merger is not consummated on or before November 7, 2021"
+        }
+      ]
+    },
+    {
+      "id": "cubic_amended",
+      "trap": "An amendment that changes the answer (trap 3). After Amendment No. 1 the fee covers foreign investment screening, not antitrust, so under D2.1 it moves to the other-triggers column (D18).",
+      "maud_file": "contract_41.txt",
+      "version": "amended",
+      "expected": {
+        "buyer_pays_if_blocked": "buyer_fee_other_triggers_only",
+        "buyer_fee_usd": null,
+        "buyer_fee_other_usd": 169479619,
+        "outside_date_initial": "2021-07-31",
+        "outside_date_max": "2021-11-07"
+      },
+      "supersedes": "cubic_original",
+      "evidence": [
+        {
+          "role": "the antitrust trigger is replaced",
+          "section": "Amendment No. 1, 1.3(c)",
+          "part": "amendment",
+          "quote": "replacing \"and there exists an Antitrust Failure\" with \"and there exists a Regulatory Failure\""
+        },
+        {
+          "role": "the new trigger covers investment screening laws only",
+          "section": "Amendment No. 1, 1.3(c)",
+          "part": "amendment",
+          "quote": "\"Select Regulatory Laws\" means the Investment Screening Laws set forth on Section 7.02(c) of the Company Disclosure Letter"
+        },
+        {
+          "role": "investment screening laws are not antitrust laws",
+          "section": "Annex I, definition of Investment Screening Laws",
+          "part": "definitions",
+          "quote": "intended to screen, prohibit or regulate foreign investments on public interest or national security grounds"
+        },
+        {
+          "role": "amended fee amount",
+          "section": "Amendment No. 1, 1.3(b)",
+          "part": "amendment",
+          "quote": "replacing the reference therein to \"$113,635,760\" with \"$169,479,619\""
+        },
+        {
+          "role": "amended outside date",
+          "section": "Amendment No. 1, 1.4",
+          "part": "amendment",
+          "quote": "replacing the reference to \"November 7, 2021\" as the Outside Date with \"July 31, 2021\" as the Outside Date"
+        },
+        {
+          "role": "extension option back to the original date",
+          "section": "Amendment No. 1, 1.4",
+          "part": "amendment",
+          "quote": "the Company shall have the option, at its discretion, to extend the Outside Date to November 7, 2021"
+        }
+      ]
+    }
+  ]
+}

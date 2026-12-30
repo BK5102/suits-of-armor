@@ -204,3 +204,35 @@ def test_bom_and_crlf_offsets_stay_exact():
     assert len(doc.sections) == 12
     for s in doc.sections:
         assert text[s.start:].startswith("Section " + s.number)
+
+
+# Found by the trap tests on Cubic (2026-12-29): a definitions annex is part of
+# the agreement, and its page footers ("Annex I-3") are not new attachments.
+ANNEX_DOC = (
+    "AGREEMENT AND PLAN OF MERGER\n"
+    "Certain capitalized terms used in this Agreement are defined in Annex I.\n"
+    + "".join(f"Section 1.{i} Topic {i}. Text of section 1.{i}.\n" for i in range(1, 12))
+    + "IN WITNESS WHEREOF, the parties have signed.\n"
+    "Annex I Defined Terms\n"
+    "\u201cAlpha Term\u201d means the first thing.\n"
+    "Annex I-2\n"
+    "\u201cBeta Term\u201d means the second thing.\n"
+    "Exhibit A Form of Charter\n"
+    "\u201cGamma Term\u201d means a charter thing.\n"
+)
+
+
+def test_definitions_annex_is_one_block_and_marked():
+    doc = split_sections(ANNEX_DOC)
+    labels = [(b.label, b.is_definitions) for b in doc.attachments]
+    assert labels == [("Annex I", True), ("Exhibit A", False)]
+    assert doc.part_at(ANNEX_DOC.index("Beta Term")) == "definitions:Annex I"
+    assert doc.part_at(ANNEX_DOC.index("Gamma Term")) == "attachment:Exhibit A"
+
+
+def test_definitions_annex_terms_are_found_but_exhibit_terms_are_not():
+    from suits_of_armor.paralegal.definitions import find_definitions
+
+    defs = find_definitions(split_sections(ANNEX_DOC))
+    assert "Alpha Term" in defs and "Beta Term" in defs
+    assert "Gamma Term" not in defs

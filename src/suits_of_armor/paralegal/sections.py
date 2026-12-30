@@ -136,6 +136,9 @@ class Block:
     label: str
     start: int
     end: int
+    # True for an annex that holds the agreement's own definitions (for example
+    # "Annex I Defined Terms"). It is part of the agreement, not a side document.
+    is_definitions: bool = False
 
 
 @dataclass
@@ -177,7 +180,7 @@ class Document:
                 return f"amendment:{b.label}"
         for b in self.attachments:
             if b.start <= pos < b.end:
-                return f"attachment:{b.label}"
+                return f"{'definitions' if b.is_definitions else 'attachment'}:{b.label}"
         if pos < self.main_start:
             return "front"
         if pos < self.main_end:
@@ -211,9 +214,10 @@ def _read_title(text: str, pos: int) -> tuple[str, int, bool] | None:
             break
         return before.strip(), pos + m.start() + 1, True
     # No period: title runs to the next run of 2+ spaces or the end of the line.
-    m = re.search(rf"{_SP}{{2,}}|\n|$", window)
-    title = window[: m.start()].strip()
-    return title, pos + len(window[: m.start()]), False
+    end = re.search(rf"{_SP}{{2,}}|\n|$", window)
+    assert end is not None  # the pattern ends with $, so it always matches
+    title = window[: end.start()].strip()
+    return title, pos + len(window[: end.start()]), False
 
 
 _REFERENCE_WORDS = {"Section", "Sections", "SECTION", "SECTIONS", "Article", "ARTICLE"}
@@ -507,8 +511,39 @@ def _attachment_blocks(text: str, main_end: int, amendments: list[Block]) -> lis
         (m.start(), m.group("label"))
         for m in ATTACHMENT_RE.finditer(text, main_end, first_amendment)
     ]
-    blocks = []
+    blocks: list[Block] = []
     for k, (s, label) in enumerate(marks):
         e = marks[k + 1][0] if k + 1 < len(marks) else first_amendment
-        blocks.append(Block("attachment", re.sub(r"\s+", " ", label), s, e))
-    return blocks
+        label = re.sub(r"\s+", " ", label)
+        # A label like "Annex I-6" right after "Annex I" is a page footer inside
+        # the same annex, not a new attachment. Merge it into the open block.
+        root = _PAGE_SUFFIX_RE.sub("", label)
+        if blocks and root != label and _PAGE_SUFFIX_RE.sub("", blocks[-1].label).lower() == root.lower():
+            blocks[-1] = Block("attachment", blocks[-1].label, blocks[-1].start, e)
+            continue
+        blocks.append(Block("attachment", label, s, e))
+    main = text[:main_end]
+    return [
+        Block(b.kind, b.label, b.start, b.end, _is_definitions_annex(text, b, main)) for b in blocks
+    ]
+
+
+_PAGE_SUFFIX_RE = re.compile(r"-\d+$")
+_DEFINITIONS_HEADING_RE = re.compile(r"\b(?:certain\s+)?definitions\b|\bdefined\s+terms\b", re.I)
+
+
+def _is_definitions_annex(text: str, block: Block, main: str) -> bool:
+    """An annex holds the agreement's own definitions when its heading says so
+    ("Annex I Defined Terms", "ANNEX A DEFINITIONS") and the main agreement
+    points to it ("terms ... are defined in Annex I", or "have the meanings
+    ascribed thereto in Annex A"). Both are required, so an
+    exhibit that merely contains definitions (a charter, a partnership
+    agreement) is not mistaken for part of the merger agreement."""
+    heading = text[block.start:block.start + 200]
+    if not _DEFINITIONS_HEADING_RE.search(heading):
+        return False
+    label = re.escape(block.label)
+    pointer = re.compile(
+        rf"(?:defin|meaning)\w*[^.]{{0,150}}\b{label}\b|\b{label}\b[^.]{{0,150}}(?:defin|meaning)", re.I
+    )
+    return pointer.search(main) is not None

@@ -204,7 +204,7 @@ def map_rows(maud_dir: Path | str, progress: bool = False) -> list[MappingResult
         key = ";".join(group)
         for name in group:
             group_of[name] = key
-    candidates = {}
+    candidates: dict[str, str] = {}
     for name, key in group_of.items():
         candidates.setdefault(key, norm[name])
 

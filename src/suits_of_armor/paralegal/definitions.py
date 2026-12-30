@@ -59,8 +59,8 @@ def _sentence_bounds(text: str, pos: int, lo: int, hi: int) -> tuple[int, int]:
     s = lo
     for m in _SENTENCE_END.finditer(text, lo, pos):
         s = m.end()
-    m = _SENTENCE_END.search(text, pos, hi)
-    e = m.end() if m else hi
+    nxt = _SENTENCE_END.search(text, pos, hi)
+    e = nxt.end() if nxt else hi
     while s < e and (text[s].isspace() or text[s] == "\u200b"):
         s += 1
     return s, e
@@ -72,13 +72,19 @@ def _line_end(text: str, pos: int) -> int:
 
 
 def find_definitions(doc: Document) -> dict[str, list[Definition]]:
-    """Every definition in the main agreement and its amendments.
+    """Every definition in the main agreement, its definitions annex, and its amendments.
 
-    Attachments (exhibits such as a rights agreement amendment) are skipped,
-    because their terms do not define the merger agreement's words.
+    Other attachments (exhibits such as a rights agreement amendment) are
+    skipped, because their terms do not define the merger agreement's words.
+    A definitions annex ("Annex I Defined Terms") is part of the agreement, so
+    it is included (found by the trap tests on Cubic, 2026-12-29).
     """
     text = doc.text
-    spans = [(doc.main_start, doc.main_end)] + [(b.start, b.end) for b in doc.amendments]
+    spans = (
+        [(doc.main_start, doc.main_end)]
+        + [(b.start, b.end) for b in doc.attachments if b.is_definitions]
+        + [(b.start, b.end) for b in doc.amendments]
+    )
     found: list[Definition] = []
     for lo, hi in spans:
         means = list(MEANS_RE.finditer(text, lo, hi))

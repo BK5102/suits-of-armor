@@ -218,35 +218,44 @@ def test_flat_row_has_release_columns():
 
 
 # ---------------- The three kickoff trap cases (schema level only) ----------------
-# The fee amounts, section numbers and file names below come from the kickoff
-# (PROMPT.md section 2). They are UNVERIFIED until the MAUD mapping work
-# (agent 1, milestone 2) confirms them in the contract files. Everything else
-# in these records is a placeholder. These tests check only what a schema can
-# enforce: where each fee may go. Reading the trigger is a labeling judgment.
+# Amounts verified in the MAUD text on 2026-12-29 (D8, D11). The full answer key
+# with quotes is tests/fixtures/traps/maud_trap_gold.json, checked against the
+# contract text in tests/test_traps.py. Everything else here is a placeholder.
+# These tests check only what a schema can enforce: where each fee may go.
 
-PERSPECTA_OTHER_FEE = Decimal(242_534_936)  # kickoff, contract_110.txt 8.4(d),(e); UNVERIFIED
-CUBIC_ORIGINAL_FEE = Decimal(113_635_760)  # kickoff, contract_41.txt; UNVERIFIED
-CUBIC_AMENDED_FEE = Decimal(169_479_619)  # kickoff, contract_41.txt amendment; UNVERIFIED
+PERSPECTA_OTHER_FEE = Decimal(242_534_936)  # contract_110.txt, 8.4(j)
+CUBIC_ORIGINAL_FEE = Decimal(113_635_760)  # contract_41.txt, Annex I as first signed
+CUBIC_AMENDED_FEE = Decimal(169_479_619)  # contract_41.txt, Amendment No. 1, 1.3(b)
 
 
 @pytest.fixture
 def perspecta_trap() -> dict:
     """Trap 1: a buyer fee whose triggers are buyer breach and failure to close, not a block."""
     return base_record(
-        target_name="Perspecta (trap 1, kickoff)",
+        target_name="Perspecta (trap 1)",
         buyer_pays_if_blocked=answer("buyer_fee_other_triggers_only", section="8.4(d)"),
-        buyer_fee_other_usd=answer(PERSPECTA_OTHER_FEE, section="8.4(e)"),
+        buyer_fee_other_usd=answer(PERSPECTA_OTHER_FEE, section="8.4(j)"),
     )
 
 
 @pytest.fixture
-def cubic_trap() -> dict:
-    """Traps 2 and 3: a narrow Antitrust Failure trigger, and an amendment raising the fee."""
+def cubic_original() -> dict:
+    """Trap 2, as first signed: an antitrust trigger that also needs the buyer to sign another deal."""
     return base_record(
-        target_name="Cubic (traps 2 and 3, kickoff)",
+        target_name="Cubic as first signed (trap 2)",
         buyer_pays_if_blocked=answer("conditional", section="7.02(c)"),
-        buyer_fee_usd=answer(CUBIC_AMENDED_FEE, section="7.02(c) as amended"),
-        amendments=["PLACEHOLDER amendment reference"],
+        buyer_fee_usd=answer(CUBIC_ORIGINAL_FEE, section="Annex I"),
+    )
+
+
+@pytest.fixture
+def cubic_amended() -> dict:
+    """Trap 3, after Amendment No. 1: the trigger covers investment screening, not antitrust (D18)."""
+    return base_record(
+        target_name="Cubic after Amendment No. 1 (trap 3)",
+        buyer_pays_if_blocked=answer("buyer_fee_other_triggers_only", section="Amendment No. 1, 1.3(c)"),
+        buyer_fee_other_usd=answer(CUBIC_AMENDED_FEE, section="Amendment No. 1, 1.3(b)"),
+        amendments=["Amendment No. 1"],
         amendments_checked=True,
     )
 
@@ -270,17 +279,25 @@ def test_trap1_perspecta_cannot_be_no_buyer_fee(perspecta_trap):
         DealRecord(**perspecta_trap)
 
 
-def test_trap2_cubic_is_conditional(cubic_trap):
-    r = DealRecord(**cubic_trap)
+def test_trap2_cubic_original_is_conditional(cubic_original):
+    r = DealRecord(**cubic_original)
     assert r.buyer_pays_if_blocked.value is BuyerPaysIfBlocked.CONDITIONAL
+    assert r.buyer_fee_usd.value == CUBIC_ORIGINAL_FEE
     assert r.counts_in_finding
 
 
-def test_trap3_cubic_records_the_amended_fee(cubic_trap):
-    r = DealRecord(**cubic_trap)
-    assert r.buyer_fee_usd.value == CUBIC_AMENDED_FEE
-    assert r.buyer_fee_usd.value != CUBIC_ORIGINAL_FEE
+def test_trap3_cubic_amended_fee_goes_in_the_other_triggers_column(cubic_amended):
+    r = DealRecord(**cubic_amended)
+    assert r.buyer_pays_if_blocked.value is BuyerPaysIfBlocked.BUYER_FEE_OTHER_TRIGGERS_ONLY
+    assert r.buyer_fee_usd is None
+    assert r.buyer_fee_other_usd.value == CUBIC_AMENDED_FEE
     assert r.amendments_checked
+
+
+def test_trap3_cubic_amended_fee_cannot_sit_in_the_blocked_deal_column(cubic_amended):
+    cubic_amended["buyer_fee_usd"] = answer(CUBIC_AMENDED_FEE, section="Amendment No. 1, 1.3(b)")
+    with pytest.raises(ValidationError, match="must be empty"):
+        DealRecord(**cubic_amended)
 
 
 def test_labels_enum_values_match_d9():

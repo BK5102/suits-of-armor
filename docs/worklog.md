@@ -226,3 +226,57 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 - **Action:** Committed the docs. Did not push the code.
 - **Why:** The owner approved pushing the earlier docs, not the new code. The owner asked to stop for approval at the end of each milestone, and milestone 2 is now complete.
 - **Result:** Local `main` is ahead of GitHub by the skeleton, six agent merges and the doc updates.
+
+### 32. Pushed the 18 local commits
+
+- **Action:** `git push origin main`.
+- **Why:** The owner approved it.
+- **Result:** GitHub matched local `main` at 5ecb664. GitHub Actions ran the tests on that push and passed.
+
+### 33. Audited all work since the last review (owner's checklist)
+
+- **Action:** Reviewed every file changed in `c960630..5ecb664` (66 files). Searched for TODOs, placeholders, debug prints, skip markers, swallowed errors and tautological assertions. Ran the full suite with the MAUD data and the slow remap, so no test was skipped. Ran a linter (ruff) and a type checker (mypy) one-off, because neither is configured in the project. Checked the places where modules from different agents meet: the schema's label values against the statistics code, and the text readers in the Secretary and the Paralegal.
+- **Why:** The owner asked for a review that does not trust earlier summaries, including my own. Running the skipped tests matters because CI cannot run them (MAUD is not in the repo).
+- **Result:**
+  - Tests: 228 of 228 passed with MAUD data, 0 skipped, in 4 minutes 14 seconds.
+  - No TODOs or unfinished logic. "PLACEHOLDER" appears only in test data and is labeled as such. `print` appears only in command-line entry points. The only `pass` in an exception handler (`secretary/http.py`) is a documented fallback.
+  - Type check: 3 errors, all type annotations, not behavior. Fixed (step 34).
+  - Lint: 37 style findings, no bugs. Most are auto-fixable modern-syntax suggestions. One (B023 in `scoring/matching.py`) flags a loop variable inside a helper function; it is safe because the helper is called within the same loop step. Not changed, because no lint rules are configured and mass reformatting would touch every agent's files. Recommendation: add a ruff configuration as a separate change.
+  - Interfaces: the schema's label values (`StrEnum`) work directly with the statistics code. Gap found: the Paralegal reads files strictly as UTF-8 plain text, while EDGAR serves HTML that may be cp1252. A conversion step (HTML to stored text, with its own hash) is needed before the pipeline runs on EDGAR filings. Not a regression, because nothing connects them yet.
+  - Mistakes found in this round's own work: a weak assertion of the form `assert not A or B` in my first draft of `tests/test_traps.py` (fixed), and the Paralegal coverage command silently reporting "files: 0" when given a bad folder (fixed, step 37).
+
+### 34. Fixed three type errors
+
+- **Action:** Added a type annotation in `maud/mapping.py`, and renamed two reused match variables in `paralegal/sections.py` and `paralegal/definitions.py`.
+- **Why:** mypy flagged them. None changed behavior: in `sections.py` the pattern ends with `$`, so it always matches, and in `definitions.py` the `None` case was already handled.
+- **Result:** mypy reports no issues in 30 source files. Tests unchanged.
+
+### 35. Implemented D18: the Cubic trap tests
+
+- **Action:** Wrote an answer key, `tests/fixtures/traps/maud_trap_gold.json`, with three cases (Perspecta, Cubic as first signed, Cubic after Amendment No. 1). Each case gives the expected answer and 3 to 6 exact quotes that prove it, each tagged with where it must appear. Wrote `tests/test_traps.py` with the two tests the owner asked for, a test that checks every quote against the contract text, and tests that need no data. Updated the schema fixtures (`tests/test_schemas.py`) and one check test (`tests/test_checks.py`) so the amended Cubic fee sits in `buyer_fee_other_usd`.
+- **Why:** The owner chose option 2 in D18. Reviewing it as a dataset reviewer would: a label is only as good as its evidence. A test that checks only the expected label can pass even when the label is wrong. Tying each label to quotes that code must find in the right part of the contract makes a misread key fail its own test.
+- **Result:** All trap tests pass on the real text. While building them I found that the amendment moves the Outside Date to July 31, 2021 but lets the Company extend it back to November 7, 2021. My earlier note in D11 had left out the extension; corrected.
+
+### 36. Fixed a Paralegal bug found by the trap tests
+
+- **Action:** The trap tests failed. The Cubic quotes for the fee amount and "Investment Screening Laws" were in Annex I, which the Paralegal labeled an attachment and whose definitions it ignored. Its page footers ("Annex I-3" to "Annex I-17") had also been read as 15 separate attachments. I changed `paralegal/sections.py` to merge page-footer labels into one block and to mark an annex as a definitions annex when its heading says so and the main agreement points to it. I changed `paralegal/definitions.py` to include definitions annexes. First version missed contract 114, whose pointer reads "meanings ascribed thereto in Annex A" rather than "defined in", so I widened the pointer to "defin" or "meaning". Added two unit tests.
+- **Why:** The kickoff says answers are often split across a definitions annex. Skipping it means missing fee amounts and defined triggers. Requiring both a heading and a pointer keeps exhibits with their own definitions (a charter, a partnership agreement) out.
+- **Result:** 34 of 152 MAUD contracts (22%) have a definitions annex; all were being skipped before. Every annex whose heading says "definitions" is now detected. Recorded in D17e.
+
+### 37. Made the Paralegal coverage command fail loudly
+
+- **Action:** `python -m suits_of_armor.paralegal.coverage` now exits with an error on a missing argument, a flag, or a folder with no contract files.
+- **Why:** Checking the README's commands, I ran it with `--help` and it printed "files: 0" as if the run had succeeded. A silent empty result is the kind of failure this project is built to prevent.
+- **Result:** Both bad inputs now exit with code 1 and a clear message.
+
+### 38. Rewrote the README
+
+- **Action:** Rewrote `README.md` in the owner's requested order: where the idea came from, problem, question, data, methods, solution, limitations, results, plus quickstart and related work. Each section gives the reasoning and why other approaches were not taken, with one-line analogies where the idea could be confusing.
+- **Why:** The owner asked for a README that anyone can follow and that makes a strong, honest case to recruiters. Strength here comes from rigor, so every number in it is verified (fact checks, D8, D11, D12) or labeled as an assumption, and it states plainly that the headline finding does not exist yet.
+- **Result:** No character names, firm names, images or quotes from the show (CLAUDE.md rule 12). No em dashes.
+
+### 39. Final checks before committing
+
+- **Action:** Reran the complete suite with the MAUD data and the full remap, reran the Paralegal coverage on all 152 MAUD files, and reran mypy.
+- **Why:** The trap tests and the annex fix changed code after the first audit run, so the earlier numbers no longer proved anything.
+- **Result:** 245 passed, 0 skipped (4 minutes). Without MAUD data, as CI runs: 224 passed, 21 skipped. Coverage unchanged where expected: efforts 152, termination 151, fee 150, definitions 152 (misses: contract 53 has no numbered sections, contract 88 is truncated, contract 30 calls its fee only "the Fee"). mypy: no issues. Committed locally; not pushed, pending the owner's review.
