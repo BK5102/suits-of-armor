@@ -208,3 +208,21 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 - **Action:** Checked that `data/derived/maud_mapping.csv` contains no contract text (it holds file names, match evidence and labels), merged branch `worktree-agent-ac5460e3fb8833f6d`, and ran the MAUD tests on the real files.
 - **Why:** CLAUDE.md rule 10 forbids committing full contract text. The real-data tests are skipped in CI (MAUD is not in the repo), so I ran them locally.
 - **Result:** 186 passed and 13 skipped in the normal run. 19 passed and 1 skipped with MAUD data (the skipped one is the optional 2-minute full remap, which the agent ran and which reproduced the CSV exactly). The 153 rows vs 152 files gap is explained (D8). All three trap facts are confirmed, plus a new one: the Cubic amendment also moves the Outside Date. Proposed choices are D8a to D8c.
+
+### 29. Merged agent 6: Paralegal section finder
+
+- **Action:** Merged branch `worktree-agent-a205c34f8b4c825bb` and ran all tests.
+- **Why:** Last of the six agents. Its section finder will feed the associates in milestone 5.
+- **Result:** 212 passed, 16 skipped (the skips are tests that need the MAUD files, which CI does not have). Proposed choices are D17.
+
+### 30. Confirmed the Cubic amendment finding myself
+
+- **Action:** Agent 6 reported that the Cubic amendment swaps "Antitrust Failure" for "Regulatory Failure". I read `contract_41.txt` directly: the amendment text (section 1.3(c)), the new "Regulatory Failure" and "Select Regulatory Laws" definitions, the "Investment Screening Laws" definition, and the original "Antitrust Failure" definition.
+- **Why:** This changes the expected answer for two of the kickoff's three named traps. A claim from an agent is not enough to change a test the owner specified, so I checked the text first.
+- **Result:** Confirmed. After the amendment, the Cubic buyer fee is tied to foreign investment screening laws, not antitrust. Under D2.1 and D2.3, the amended answer would be `buyer_fee_other_triggers_only`. Written up as D18 for the owner to decide. I did not change any test or code, because the traps came from the owner.
+
+### 31. Committed the merged work locally
+
+- **Action:** Committed the docs. Did not push the code.
+- **Why:** The owner approved pushing the earlier docs, not the new code. The owner asked to stop for approval at the end of each milestone, and milestone 2 is now complete.
+- **Result:** Local `main` is ahead of GitHub by the skeleton, six agent merges and the doc updates.

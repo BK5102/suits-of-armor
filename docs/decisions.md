@@ -642,6 +642,50 @@ How to read a cell: if comparison deals have the fee 22% of the time, then with 
 
 ---
 
+## D17. Paralegal section finder choices
+
+**Status:** PROPOSED (agent 6, 2026-12-29). Code: `src/suits_of_armor/paralegal/`. No model is used.
+
+**D17a. Offsets are character positions in the file exactly as stored** (byte order mark and line endings kept). Why: `text[start:end]` must equal the extract, so every quote can be traced to the source bytes. Consequences: every module reads contracts with `paralegal.text.load_text`.
+
+**D17b. Sections come from the longest run of headings with increasing numbers**, after filtering out table-of-contents lines. Why: it works without a contents page and naturally leaves out exhibits and amendments, whose numbering restarts. Alternatives: parse the contents page first (fails when it is missing or garbled). Consequences: a missed heading makes the section before it run long.
+
+**D17c. Article-level fallback** when fewer than 10 numbered sections are found, with ids like "7.0" and a warning. Why: one MAUD file (contract 53) lost its section numbers in conversion.
+
+**D17d. Packet rules.** Representations are skipped. Efforts sections are scored by antitrust or approval words times efforts mentions, with a bonus for a matching title (some efforts clauses never say "efforts"). All sections with "terminat" in the title. Fee sections by fee, payment or break-up wording. Definitions followed two levels deep. Why: plain rules that can be checked. The cheap-model ranking in the kickoff was not built, because it costs money and needs approval (D10).
+
+**D17e. Amendments** count only when the title names the merger agreement. Lowercase mentions and signature lines are rejected. Definitions inside exhibits are ignored (a rights agreement does not define the merger agreement's terms).
+
+**D17f. Extra fee names:** "Termination Payment" and "Break-Up Fee" (used in MAUD contracts 5, 6, 23, 37).
+
+**Coverage on all 152 MAUD files (a development measure: found, not checked for correctness):** numbered sections 151 (plus contract 53 by article fallback), efforts 152, termination 151, fee 150, definitions 152, amendment found in 15 files. Known misses: contract 88 is cut off (no termination or fee text, see D8); contract 30 calls its fee only "the Fee"; contract 124's efforts pick is wrong.
+
+---
+
+## D18. Finding: the Cubic amendment changes the trap answers (2026-12-29)
+
+**Status:** NEEDS OWNER DECISION. Nothing in the code or tests has been changed yet.
+
+**What was found.** Agent 6 noticed it, and Claude confirmed it in `contract_41.txt`:
+- **Original agreement.** Section 7.02(c) pays the Parent Termination Fee when "there exists an Antitrust Failure". That definition requires (a) that Parent "enters into a definitive agreement to effect the matter set forth on Section 5.06(c) of the Parent Disclosure Letter" and (b) an Outside Date or court-order termination tied to "the Antitrust Laws set forth on Section 6.01(b)(ii)(A) of the Company Disclosure Letter". That is antitrust plus an extra event: `conditional`, as the kickoff says.
+- **Amendment No. 1 (March 30, 2021), section 1.3(c).** It replaces "and there exists an Antitrust Failure" with "and there exists a Regulatory Failure". The new definition ties the fee to "the Select Regulatory Laws", and "'Select Regulatory Laws' means the Investment Screening Laws set forth on Section 7.02(c) of the Company Disclosure Letter". "Investment Screening Laws" means laws "intended to screen, prohibit or regulate foreign investments on public interest or national security grounds". The amended trigger no longer mentions antitrust, and the extra "other deal" condition is gone.
+- The same amendment raises the fee to $169,479,619 (section 1.3(b)) and moves the Outside Date to July 31, 2021 (section 1.4).
+
+**Why it matters.** D2.3 says the answer reflects the agreement after all amendments, and D2.1 counts antitrust blocks only. Read together, the amended Cubic fee is owed when foreign investment review blocks the deal, not antitrust review. So:
+- Trap 2 (`conditional`) is right for the **original** agreement only.
+- For the **amended** agreement, the answer would be `buyer_fee_other_triggers_only`, with $169,479,619 in `buyer_fee_other_usd` and `buyer_fee_usd` null.
+- Trap 3 (`buyer_fee_usd` = 169,479,619) would then be wrong as stated: the amount moves to `buyer_fee_other_usd`.
+- The lists of which laws count sit in unfiled disclosure letters. So we cannot see exactly which antitrust laws the original covered, or which screening laws the amendment covers.
+
+**Options.**
+1. Keep the kickoff's traps as written (Cubic `conditional`, fee 169,479,619 in `buyer_fee_usd`). This conflicts with D2.1 and D2.3.
+2. **Claude recommends:** relabel the amended Cubic as `buyer_fee_other_triggers_only` with `buyer_fee_other_usd` = 169,479,619. Keep two tests: one on the original text (expects `conditional`) and one on the amended text (expects `buyer_fee_other_triggers_only`). This is a stronger trap: an extractor that ignores the amendment gets the wrong answer.
+3. Treat it as `unclear`, because the law lists are unfiled. Weaker: the definitions in the filed text are clear enough on the antitrust question.
+
+**Consequences.** Under option 2, the schema test fixtures in `tests/test_schemas.py` (which encode the kickoff's values and are marked UNVERIFIED) must be updated, and the README must not use the kickoff's description of Cubic as written.
+
+---
+
 ## Open questions for the owner
 
 Answered on 2026-12-28: D3 wording, `ambiguous_usg` and the merger-of-equals rule (approved); D4.2 (Option C); D5 cutoff (under 10% with a gap); D6.1 (approved, then superseded by D12); D12 correction and pilot (decided by the owner); D13 Harvey not used (2026-12-29).
@@ -652,5 +696,7 @@ Still open:
 3. **Milestone 3 stop rule:** was "stop if fewer than 25 deals qualify" based on the old power table?
 4. **D8a:** grade MAUD `effort_level` on 150 agreements (Soliton once, Welbilt and Magellan dropped).
 5. **D14 to D16:** the agents' proposed choices for the Secretary, the schema and quote check, and the statistics. In particular: D15a (removing invisible characters in the quote check) and the D16 question of whether `ambiguous_usg` deals can be comparison deals.
-6. **Live SEC access:** set `SEC_USER_AGENT` in `.env` (a name and email) so the Secretary's formats can be checked with a handful of requests and milestone 3 can start.
-7. **D1, D2.3 to D2.6, D4.1, D6, D7, D9, D10:** still PROPOSED.
+6. **D18 (urgent):** the Cubic amendment changes traps 2 and 3. Keep the kickoff's traps, or relabel the amended Cubic as `buyer_fee_other_triggers_only` (Claude's recommendation)?
+7. **D17:** the Paralegal's proposed choices.
+8. **Live SEC access:** set `SEC_USER_AGENT` in `.env` (a name and email) so the Secretary's formats can be checked with a handful of requests and milestone 3 can start.
+9. **D1, D2.3 to D2.6, D4.1, D6, D7, D9, D10:** still PROPOSED.
