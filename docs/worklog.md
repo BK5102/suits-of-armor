@@ -154,3 +154,27 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 - **Action:** Added D13 (Harvey not used) to `docs/decisions.md`. Committed all pending changes (the 28% correction, D12, the pilot step, the power script and tests, D13) and pushed every local commit to `origin/main` on GitHub.
 - **Why:** The owner decided to skip Harvey, and asked to document, commit and push everything else. This is the first push. Until now the work existed only on this computer, and I had asked before pushing because it makes the work public.
 - **Result:** See the commit list in git history. Tests passed before the commit (22 passed).
+
+### 21. Built a shared code skeleton before starting parallel agents
+
+- **Action:** Created the package `src/suits_of_armor/` with empty subpackages (secretary, paralegal, associates, partner, review, scoring, maud), `config.py` (paths, SEC rate limit, User-Agent from env, cost cap), `store.py` (DuckDB with the `raw_filings` table: append-only, duplicate documents skipped), `tests/test_store.py`, and a GitHub Actions workflow that runs pytest on push and pull request. Moved SciPy to a runtime dependency and added DuckDB, httpx, NumPy and Pydantic.
+- **Why:** The owner asked for many agents working at once. If each agent built its own config, storage and dependency list, their work would collide when merged. One shared base, with each agent owning separate files, lets them work in parallel and merge cleanly. Dependencies are added now for the same reason: two agents editing `pyproject.toml` and `uv.lock` at once would conflict. The CI workflow has no schedule, so it never runs on its own; the weekly job comes later.
+- **Result:** 24 tests pass.
+
+### 22. Downloaded MAUD once to a shared, gitignored folder
+
+- **Action:** Downloaded `data.zip` from github.com/TheAtticusProject/maud into `data/external/maud/` (gitignored) and extracted it there. SHA-256 of the zip: `75af5a33d038e9254864f043da38072490ffe11e8488d58d0a2dd39c8f554519`. 32,893,590 bytes. 152 contract text files, plus `MAUD_train/dev/test.csv` and `raw/main.csv`, `raw/abridged.csv`, `raw/counterfactual.csv`.
+- **Why:** Two agents need MAUD. One download avoids duplicate work and guarantees both read the same bytes. The hash lets anyone confirm they have the same file. The folder is gitignored because it holds full contract text (CLAUDE.md rule 10).
+- **Result:** 152 contract files confirmed, matching the kickoff's count of contract texts.
+
+### 23. Split the code work across six parallel agents
+
+- **Action:** Started six agents at once, each in its own git worktree (a separate copy of the repo on its own branch), each owning separate files:
+  1. MAUD mapping (milestone 2): `src/suits_of_armor/maud/`.
+  2. Secretary, the EDGAR client and candidate log (milestone 3 code only, no live requests): `src/suits_of_armor/secretary/`.
+  3. Record schemas, the code quote check and the loud checks: `schemas.py`, `quotes.py`, `checks.py`.
+  4. Statistics and matching: the D6 permutation test and bootstrap, the Clopper-Pearson interval for the pilot, and the D5 matching rule: `src/suits_of_armor/scoring/`.
+  5. Fact checks for the D11 list: `docs/fact_checks.md`.
+  6. Paralegal section finder, plain search code with no model: `src/suits_of_armor/paralegal/`.
+- **Why:** These pieces do not depend on each other's code, so they can be built at the same time. Separate worktrees stop agents from overwriting each other. No agent edits the shared docs (`decisions.md`, `worklog.md`, `PLAN.md`); each reports its actions and proposed decisions, and I merge them into the docs. That keeps one consistent record. Excluded for now: the associates and senior partner, which call a paid model (D10 needs the owner's approval first), and the review tool, which depends on the schemas from agent 3. No agent calls SEC EDGAR live, because that needs `SEC_USER_AGENT` with the owner's email, which has not been provided.
+- **Result:** Recorded when the agents finish.
