@@ -144,7 +144,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 ## D3. What counts as a defense deal
 
-**Status:** APPROVED by the owner on 2026-12-28 (wording and the `ambiguous_usg` handling). The merger-of-equals rule below is still PROPOSED. The whole entry becomes FROZEN at the start of milestone 3, before any candidate is collected, by recording the commit hash here.
+**Status:** APPROVED by the owner on 2026-12-28 (wording, the `ambiguous_usg` handling, and the merger-of-equals rule). The whole entry becomes FROZEN at the start of milestone 3, before any candidate is collected, by recording the commit hash here.
 
 **Decision (proposed wording).**
 
@@ -173,7 +173,7 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 **Edge cases.**
 - **"U.S. government" revenue with no defense breakdown.** APPROVED 2026-12-28. Many contractors report only a total for the U.S. government. These fail clause 5 but are logged as `ambiguous_usg` with the reported share. We report, as exploratory, how the headline changes if they are included. Why: counting them would let civilian agency revenue (NASA, health, tax systems) qualify a firm as defense, which breaks the rule's purpose. Dropping them silently would hide how many borderline firms exist.
-- **Merger of equals.** Still PROPOSED. Proposal: the target is the company whose shareholders own less than 50% of the combined company, or whose stock is cancelled. If unclear, log both and decide by hand.
+- **Merger of equals.** APPROVED 2026-12-28. The target is the company whose shareholders own less than 50% of the combined company, or whose stock is cancelled. If unclear, log both and decide by hand. Why: in a merger of equals both companies sign the same agreement, so one side must be named the target to apply clause 5 and to record who pays whom. The side whose owners give up control is the economic seller, which is the party the blocked-deal fee is meant to protect.
 
 **Consequences.** The count N depends heavily on clause 5 and on the `ambiguous_usg` choice. Sensitivity runs at 10% and 50% are reported as exploratory.
 
@@ -292,7 +292,9 @@ If a deal has both an antitrust trigger and other triggers, the antitrust trigge
 
 ### D6.1 Power and the 28% comparison rate
 
-**Status:** APPROVED by the owner on 2026-12-28 (treat 28% as a guess, search for a published rate, report power across a range).
+**Status:** SUPERSEDED by D12 on 2026-12-28. Kept unchanged below as a record. Do not use the 28% rate or the power table in this entry for planning. Earlier status: APPROVED by the owner on 2026-12-28 (treat 28% as a guess, search for a published rate, report power across a range).
+
+> **Superseded.** The owner found that 28% came from MAUD labels about effort level, not about buyer fees, and used the wrong total. See D12 for the correction, the new assumed rates and the new power table.
 
 **Where 28% came from.** It is in the kickoff, section 6: "With a comparison rate of 28% and simple unmatched groups, my calculation gives this chance of detecting a real difference." Claude did not choose it. Claude only checked that the table follows from it. The kickoff gives no source for 28%, and the owner has said there is none.
 
@@ -335,7 +337,7 @@ Each figure below was read on its source page or in its source PDF, not taken fr
 - Wilson Sonsini's sample is not a random set of deals. It is half high-risk by design and includes the firm's own deals. Its pooled shares do not describe all deals.
 - A&O Shearman's 10.7% is the only share of all deals. It covers strategic buyers only (no private equity), 2005 to 2014, and likely counts antitrust-specific fees only.
 
-**Conclusion for planning.** Under our definition, the comparison rate is plausibly **between about 11% and about 29%**. Power is lowest at the high end. The kickoff's 28% sits near that high end, so the kickoff's table is a cautious basis for planning. We still label 28% as unsourced, and we report power across the range.
+**Conclusion for planning (superseded by D12; the sentence about 28% no longer holds).** Under our definition, the comparison rate is plausibly **between about 11% and about 29%**. Power is lowest at the high end. The kickoff's 28% sits near that high end, so the kickoff's table is a cautious basis for planning. We still label 28% as unsourced, and we report power across the range.
 
 **Power across the sourced range** (Fisher's exact test, two-sided, alpha 0.05, unmatched groups, computed by Claude 2026-12-28). Group sizes follow the 1 defense to 2 comparison design:
 
@@ -418,20 +420,106 @@ None of these go into the README until checked against the source.
 - Lin and Ricks, 5,058 agreements.
 - EDGAR full-text search coverage from 2001.
 - GitHub pausing scheduled workflows in inactive public repos.
-- The 28% comparison rate (see D6.1).
 
 Verified so far:
 - The exhibit numbering rules in D4.2 (2026-12-28).
 - Wilson Sonsini and NERA reviewed "over 700 merger agreements from 2004-2019" (2026-12-28, see D6.1).
-- The kickoff's power table follows from a 28% rate under Fisher's exact test (2026-12-28). The 28% itself is still unsourced.
+- The 15%, 16% and 22% rates cited in Dale Collins's 2026 class notes, page 38 (2026-12-28, see D12). The Cravath report he cites was not opened.
+- The D12 power table, recomputed by `scripts/power_table.py` (2026-12-28).
+- Withdrawn: the kickoff's 28% rate and its power table (D12).
+
+---
+
+## D12. Correction: the 28% comparison rate was wrong (2026-12-28)
+
+**Status:** APPROVED by the owner on 2026-12-28. Supersedes D6.1. The question, the five fields, H1 and the test in D6 are unchanged.
+
+**What was wrong.**
+- The kickoff (section 6) planned power around a 28% comparison rate. The owner found that this number came from MAUD labels about **how hard the buyer must try to win approval** (`effort_level`), not about **whether the buyer pays if the deal is blocked** (`buyer_pays_if_blocked`). It measured a different field.
+- It also used the wrong total: 132 contracts instead of 153 rows.
+- Claude's note, not confirmed by the owner: 37 / 132 = 28.0%, and 37 is the count of "No limitation + reasonable best efforts" rows in the kickoff's MAUD table. That fits the owner's explanation.
+
+**Why it matters.** The comparison rate drives every power number. A rate taken from a different field says nothing about how often buyers pay blocked-deal fees, so the old table could not guide the sample size. The real rate for our definition is **unknown**.
+
+**What Claude had done with 28% before the correction.**
+- Reproduced the old power table and wrote it into D6.1 (step 3 of the work log).
+- Concluded in D6.1 that 28% sat near the high end of a sourced range (about 11% to 29%), so the old table was "a cautious basis for planning." **That conclusion is withdrawn.** The sourced figures in D6.1 (Wilson Sonsini and NERA, A&O Shearman) are still correctly quoted, but they are background, not a default.
+
+**Did any sample size or decision rely on 28%?**
+- No sample size has been set. No config, code or test used 28%. (Before this change the repo had no code, config or tests.)
+- The "stop if fewer than 25 deals qualify" rule in milestone 3 comes from the kickoff. The kickoff does not say how 25 was chosen. **If it was based on the old power table, it should be revisited.** Question for the owner below.
+- The 2 comparison deals per defense deal in D5 comes from the kickoff. It is not tied to 28%, but the pilot (below) may change it.
+- `PROMPT.md` (the owner's private kickoff, not in the repo) still contains 28% and the old table. Claude did not edit it, because it is the owner's file.
+
+**What changed.**
+1. 28% is no longer a fact or a default anywhere in the repo. It appears only (a) inside the superseded D6.1 and old work-log entries, which are kept as a record, and (b) as one row of the new table, labeled as an assumption showing the range.
+2. **New power table** (below). It replaces the D6.1 tables.
+3. **A pilot step** is added to `PLAN.md` (milestone 3b) to estimate the comparison rate from our own definition before the sample size is chosen.
+
+**New power table.** The defense rate needed for an 80% chance of detecting a difference. Two-sided Fisher's exact test, alpha 0.05, unmatched groups. "30 vs 60" means 30 defense deals and 60 comparison deals. **The comparison rates are assumptions, not findings.**
+
+| Assumed comparison rate | 30 vs 30 | 30 vs 60 | 50 vs 50 |
+|---|---|---|---|
+| 15% | 52% | 44% | 42% |
+| 22% | 60% | 53% | 51% |
+| 28% | 67% | 60% | 57% |
+| 40% | 78% | 72% | 69% |
+
+How to read a cell: if comparison deals have the fee 22% of the time, then with 30 defense and 60 comparison deals we have an 80% chance of detecting the difference only if the true defense rate is 53% or more. Smaller real gaps would likely be missed.
+
+**How the table was checked.** The owner supplied this table. Claude recomputed it with `scripts/power_table.py`, which computes power exactly (no simulation): it lists every outcome Fisher's test would reject and sums their binomial probabilities. It then scans the defense rate upward in 0.1 point steps until power reaches 80%. **All 12 cells match** the owner's table when the answer is rounded up to the smallest whole percent that reaches 80% power. The exact values are: 15% row 51.1, 43.7, 41.4; 22% row 59.9, 52.7, 50.4; 28% row 66.3, 59.4, 57.0; 40% row 78.0, 71.3, 69.0. Rounding to the nearest whole percent instead would differ by 1 point in 6 cells. Rounding up is the right choice, because rounding down would name a rate that falls just short of 80% power. Tests in `tests/test_power_table.py` check the Fisher p-values against SciPy's independent implementation, check that the false alarm rate is at most 5% when there is no real difference, and check the rounding.
+
+**Source for the 15% and 22% rows.** Verified 2026-12-28 by extracting the text of the PDF: Dale Collins, "Unit 4. Allocating Antitrust Risk in Merger Agreements," Merger Antitrust Law class notes, Georgetown University Law Center, dated August 13, 2026, page 38 (appliedantitrust.com/000_Merger_antitrust_law2026/04_hertz_dollar_thrifty/Unit04ma_allocating_risk_class_notes2026.pdf). The text: "ARTFs appeared in over 22% of deals subject to 'heightened regulatory risk' in 2022, up significantly from 16% in 2021 and 15% in 2020." (ARTF means antitrust reverse termination fee, a fee the buyer pays the seller if antitrust approval fails.)
+- Collins cites Richard Hall and Maurio A. Fiore, Cravath, Swaine & Moore LLP, "U.S. Regulatory Merger Control Regimes: Negotiating with Deal Delays in Mind" (2023), page 5. **Claude has not opened the Cravath report.** The figures are verified as Collins states them, not at their original source.
+- Collins's footnote defines the Cravath sample: U.S. mergers of U.S. reporting companies (excluding REITs and debt-only issuers), deal value at least $100 million at signing, an HSR filing required, and an efforts clause in the agreement. 105 public deals in 2022, 120 in 2021, 68 in 2020, 110 in 2019. These made up 85% (2022) and 75% (2021) of all public U.S. deals.
+- **Why this is a good anchor for us.** Despite the label "heightened regulatory risk," the Cravath sample is close to our comparison pool: U.S. public targets, $100 million and up, mostly all public deals. It is the closest match to our population found so far.
+- **Remaining differences.** It covers 2019 to 2022 only, while our deals run 2010 to 2025. It counts deals with an ARTF, which may not draw the line between antitrust triggers and other triggers exactly as D2.1 and D2.2 do. It includes defense deals, which we separate out.
+- The 28% and 40% rows have no source. They only show the range.
+
+**The pilot (milestone 3b).** Decided by the owner on 2026-12-28.
+- Code picks 15 comparison deals using a saved random seed.
+- The owner hand-labels `buyer_pays_if_blocked` for each.
+- We report the share with a 95% interval. Claude proposes the Clopper-Pearson exact interval. Why: with 15 deals the usual normal approximation is unreliable, and Clopper-Pearson never claims more precision than the data give. The cost is that it runs slightly wide. For example, 3 of 15 (20%) gives an interval of about 4% to 48%. That width is expected, so the result is a rough guide only.
+- We use it to choose the sample size, and record that choice in this file before full labeling.
+- The defense vs comparison test is **not** run during the pilot.
+
+**How the pilot fits the existing freeze rules (Claude's proposal, needs owner approval).**
+- D6 says the test must be frozen before any labeling. The pilot is labeling, so **D6 is frozen before the pilot starts.** This changes only when D6 is frozen, not what it says.
+- D5 says matching must be frozen before any comparison deal is labeled. Proposal: freeze all of D5 before the pilot **except** the number of comparison deals per defense deal, which is set after the pilot and recorded with a reason. Why: the defense deals are a full count, not a sample, so the only lever on sample size is how many comparison deals we match to each defense deal. Setting it after seeing only the comparison rate (never the defense rate) does not let the result steer the test.
+- **Pool for the draw:** comparison-eligible deals (D5's pool rules) inside the signing windows of the defense deals found in milestone 3. Why: those are the deals the matching will later draw from, so the pilot rate describes the right population.
+- **Reuse of pilot deals:** proposal: if a pilot deal is later picked by the matching code, its label is reused and marked `human_blind`, with a `pilot` flag. Why: the owner labeled it without agent help, so the label is valid, and relabeling wastes time. Each such reuse is listed in the findings.
+
+**Consequences.**
+- Sample size is chosen after the pilot, not before.
+- Milestone 3b adds about 15 hand labels before milestone 4.
+- The README power section will show this table, name its sources, and say the rates are assumptions.
+
+---
+
+## D13. Harvey (commercial legal AI) is not used
+
+**Status:** APPROVED by the owner on 2026-12-29.
+
+**Decision.** Harvey is not used anywhere in the project: not in the pipeline, not as a labeling aid, and not as a benchmark.
+
+**Why.**
+- Harvey sells to firms through custom per-seat quotes. No individual plan or public price list was found (third-party sources, 2026-12-28, not verified with Harvey), so using it would cost money.
+- It is closed. Readers could not rerun its answers, which conflicts with the project's goal of a dataset anyone can check.
+- Using it to help label would break blind labeling (D7). Inside the pipeline, it would add a second model provider beside Claude (D10).
+- Its terms of use would need a legal review before publishing any of its outputs.
+
+**Alternatives considered.** Using Harvey as an optional outside benchmark on the 20 sealed deals at milestone 6. Claude suggested this as the only reasonable use, if free access appeared. The owner chose to skip it.
+
+**Consequences.** No change to scope. The firm vs one-associate comparison (D10) stays the only model comparison.
 
 ---
 
 ## Open questions for the owner
 
-Answered on 2026-12-28: D3 wording and `ambiguous_usg` (approved), D4.2 (Option C), D5 cutoff (under 10% with a gap), D6.1 (approved).
+Answered on 2026-12-28: D3 wording, `ambiguous_usg` and the merger-of-equals rule (approved); D4.2 (Option C); D5 cutoff (under 10% with a gap); D6.1 (approved, then superseded by D12); D12 correction and pilot (decided by the owner); D13 Harvey not used (2026-12-29).
 
 Still open:
-1. **D3:** the merger-of-equals rule (target = side whose shareholders get under 50%, or whose stock is cancelled).
-2. **D5:** matching steps 1 to 5 (365-day window, closest log deal value, tie-breaks, no replacement, widen to 18 months if needed).
-3. **D1, D2.3 to D2.6, D4.1, D6, D7 to D10:** still PROPOSED. D6 must be frozen before milestone 4.
+1. **D5:** matching steps 1 to 5 (365-day window, closest log deal value, tie-breaks, no replacement, widen to 18 months if needed).
+2. **D12 pilot:** freeze D6 before the pilot; set the comparison ratio after the pilot; draw from deals in the defense windows; reuse pilot labels; Clopper-Pearson interval. Approve or change.
+3. **Milestone 3 stop rule:** was "stop if fewer than 25 deals qualify" based on the old power table? If so, it should be revisited.
+4. **D1, D2.3 to D2.6, D4.1, D6, D7 to D10:** still PROPOSED.

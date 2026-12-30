@@ -22,6 +22,8 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 
 ### 3. Rechecked the kickoff's power table
 
+> Superseded on 2026-12-28 by step 19: the 28% rate was wrong (decision D12). The entry is kept as a record of what was done.
+
 - **Action:** Wrote two short scripts in the scratch folder. The first computed power with a two-proportion z-test. The second computed it exactly with Fisher's exact test.
 - **Why:** The kickoff asks that every fact be verified before use. The table was going into `docs/decisions.md`, so I checked it first.
 - **Result:** The z-test gave higher numbers than the kickoff (27% vs 19% in the top left cell). Fisher's exact test reproduced the kickoff's table exactly. Conclusion: the table is correct given a 28% comparison rate, and it uses the more cautious test. The 28% rate itself came from the kickoff and has no source.
@@ -100,6 +102,8 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 
 ### 16. Searched for a published rate to replace the 28% guess
 
+> Superseded on 2026-12-28 by step 19: the 28% rate was wrong (decision D12). The entry is kept as a record of what was done.
+
 - **Action:** Ran two web searches for studies on how often merger agreements contain an antitrust buyer fee. Sent a web-fetch helper to read six candidate pages. The helper could not parse the Wilson Sonsini PDF, so I extracted its text myself with `pypdf` (a script in Claude's scratch folder, not in the repo) and searched it for the figures.
 - **Why:** The owner approved the D6.1 plan: find a sourced rate, check that it matches our definition, and report power across a range. Search result summaries can be wrong, so every figure was read on its source page or in the PDF before being written down. The Composio search tool the user prefers was not usable here (its skill was not installed), so I used the built-in web search.
 - **Result:**
@@ -111,6 +115,42 @@ Each entry has: **Action** (what was done), **Why** (the reasoning), **Result** 
 
 ### 17. Computed power across the sourced range
 
+> Superseded on 2026-12-28 by step 19: the 28% rate was wrong (decision D12). The entry is kept as a record of what was done.
+
 - **Action:** Reused the Fisher's exact power script from step 3 for comparison rates of 10.7%, 17.4%, 28% and 29%, with group sizes of 30 vs 60 and 50 vs 100 (the 1 defense to 2 comparison ratio).
 - **Why:** D6.1 calls for power across a range, so the plan does not rest on one number.
 - **Result:** The table is in D6.1. At a 29% comparison rate, 30 defense deals can detect a defense rate of 60% (79% power) but not 45% (29% power). The script is in Claude's scratch folder for now. It will be added to the repo in milestone 3, when power is rerun by simulation for the matched design, so that every power number in the docs can be reproduced.
+
+### 18. Looked up Harvey (legal AI tool) for the owner
+
+- **Action:** One web search on Harvey's pricing, who can buy it, and whether it has an API.
+- **Why:** The owner asked how Harvey could be used, whether it costs money, and how it would change scope. Pricing changes often, so I checked instead of answering from memory.
+- **Result:** Harvey sells to firms on custom per-seat quotes through its sales team. No public price list or self-serve plan for individuals was found. Sources disagree on whether a public API exists. All of this came from third-party pages, not from Harvey's own documentation, so it is unverified. No decision has been made, so nothing was added to `docs/decisions.md`.
+
+### 19. Corrected the 28% comparison rate (owner's instruction)
+
+- **Action:**
+  - Searched the repo for every mention of 28% and of the old power table. Found them only in `docs/decisions.md` (D6.1, D11) and `docs/worklog.md` (steps 3, 11, 16, 17). There was no README content, config, code or test to change. `PROMPT.md` also has them but is the owner's private file and was not edited.
+  - Marked D6.1 as SUPERSEDED (kept, not deleted). Withdrew my earlier conclusion that 28% made the old table a cautious basis. Added superseded notes to work-log steps 3, 16 and 17 instead of rewriting them.
+  - Added decision D12: what was wrong, why, what changed, the new power table, its sources, and the pilot.
+  - Recorded the owner's approval of the merger-of-equals rule in D3, with its reasoning.
+  - Added milestone 3b (pilot) to `PLAN.md`, removed the old "rerun power" step from milestone 3, and added a risk line.
+  - Wrote `scripts/power_table.py` and `tests/test_power_table.py`, and added `pyproject.toml` (pytest and SciPy as development tools only) so the tests run with `uv run pytest`.
+- **Why:**
+  - The owner found that 28% came from MAUD effort labels, not buyer fee labels, and used the wrong total (132 instead of 153). A rate from a different field cannot plan the sample size.
+  - Earlier entries are kept and marked, because deleting them would hide what was done and why.
+  - The power table is now produced by code in the repo, so anyone can rerun it. SciPy checks our Fisher p-values independently, so the table does not rest only on code I wrote.
+  - Verifying the Collins source: the web-fetch helper could not read the PDF, so I extracted its text with `pypdf` and found the quote on page 38.
+- **Result:**
+  - All 12 cells of the owner's table match my computation when rounded up to the smallest whole percent that reaches 80% power. Rounding to the nearest percent would differ by 1 point in 6 cells, so the script prints both the rounded-up value and the exact value.
+  - 22 tests pass. `uv.lock` records the exact tool versions used, so the tests can be rerun the same way.
+  - Collins's notes confirm 15% (2020), 16% (2021) and 22% (2022), citing a 2023 Cravath report that I have not opened. The Cravath sample (U.S. public targets, $100 million and up, HSR filing, efforts clause, 75% to 85% of all public deals) is close to our comparison pool.
+  - Nothing committed yet: the owner asked to review the diff first.
+
+## 2026-12-29
+
+### 20. Recorded the Harvey decision, committed and pushed
+
+- **Action:** Added D13 (Harvey not used) to `docs/decisions.md`. Committed all pending changes (the 28% correction, D12, the pilot step, the power script and tests, D13) and pushed every local commit to `origin/main` on GitHub.
+- **Why:** The owner decided to skip Harvey, and asked to document, commit and push everything else. This is the first push. Until now the work existed only on this computer, and I had asked before pushing because it makes the work public.
+- **Result:** See the commit list in git history. Tests passed before the commit (22 passed).
