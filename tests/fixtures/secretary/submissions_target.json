@@ -1,0 +1,11 @@
+{"cik": "1111111", "name": "EXAMPLE TARGET CORP", "sic": "3760", "sicDescription": "Guided Missiles & Space Vehicles & Parts",
+ "tickers": ["EXT"], "exchanges": ["NYSE"],
+ "filings": {"recent": {
+   "accessionNumber": ["0000000001-20-000001", "0000000003-21-000003", "0000000004-20-000004", "0000000005-19-000005"],
+   "filingDate": ["2020-12-21", "2021-02-01", "2020-03-01", "2019-12-21"],
+   "reportDate": ["2020-12-20", "", "2019-12-31", "2019-12-20"],
+   "form": ["8-K", "DEFM14A", "10-K", "8-K"],
+   "primaryDocument": ["form8k.htm", "defm14a.htm", "form10k.htm", "old8k.htm"],
+   "primaryDocDescription": ["8-K", "DEFM14A", "10-K", "8-K"],
+   "items": ["1.01,9.01", "", "", "8.01"]},
+  "files": []}}
